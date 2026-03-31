@@ -1,0 +1,39 @@
+{
+  "local_node_id": "downstream-gateway-31010900002000000002",
+  "nodes": [
+    {
+      "id": "downstream-gateway-31010900002000000002",
+      "name": "Downstream Gateway",
+      "role": "local",
+      "enabled": true,
+      "device_id": "31010900002000000002",
+      "sip_ip": "10.196.57.191",
+      "sip_port": 25060,
+      "media_ip": "10.196.57.191",
+      "media_port_start": 21000,
+      "media_port_end": 21999,
+      "http_bind_ip": "0.0.0.0",
+      "http_port_start": 9001,
+      "http_port_end": 9999,
+      "transport": "udp",
+      "network_mode": "downstream"
+    },
+    {
+      "id": "upstream-gateway-31010900002000000001",
+      "name": "Upstream Gateway",
+      "role": "peer",
+      "enabled": true,
+      "device_id": "31010900002000000001",
+      "sip_ip": "10.196.57.191",
+      "sip_port": 5060,
+      "media_ip": "10.196.57.191",
+      "media_port_start": 20000,
+      "media_port_end": 20999,
+      "transport": "udp",
+      "network_mode": "upstream",
+      "register_auth_username": "31010900002000000002",
+      "register_auth_password": "downstream-register-pass",
+      "register_auth_realm": "31010900002000000001"
+    }
+  ]
+}

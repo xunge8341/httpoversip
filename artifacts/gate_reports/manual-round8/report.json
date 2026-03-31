@@ -1,0 +1,200 @@
+{
+  "generated_at": "2026-03-28T07:20:00.513341+00:00",
+  "passed": true,
+  "lanes": [
+    {
+      "name": "download",
+      "passed": true,
+      "required_rungs": [
+        50,
+        100
+      ],
+      "rungs": [
+        {
+          "rung": 50,
+          "passed": true,
+          "checks": [
+            {
+              "name": "success_rate",
+              "passed": true,
+              "actual": 1.0,
+              "expected": 0.99
+            },
+            {
+              "name": "failure_rate",
+              "passed": true,
+              "actual": 0.0,
+              "expected": 0.01
+            },
+            {
+              "name": "average_throughput_bps",
+              "passed": true,
+              "actual": 5600000.0,
+              "expected": 4000000
+            },
+            {
+              "name": "first_byte_p95_ms",
+              "passed": true,
+              "actual": 2100.0,
+              "expected": 5000
+            },
+            {
+              "name": "required_status_codes",
+              "passed": true,
+              "actual": [
+                200
+              ],
+              "expected": [
+                200
+              ]
+            }
+          ]
+        },
+        {
+          "rung": 100,
+          "passed": true,
+          "checks": [
+            {
+              "name": "success_rate",
+              "passed": true,
+              "actual": 0.997,
+              "expected": 0.99
+            },
+            {
+              "name": "failure_rate",
+              "passed": true,
+              "actual": 0.003,
+              "expected": 0.01
+            },
+            {
+              "name": "average_throughput_bps",
+              "passed": true,
+              "actual": 4300000.0,
+              "expected": 4000000
+            },
+            {
+              "name": "first_byte_p95_ms",
+              "passed": true,
+              "actual": 4300.0,
+              "expected": 5000
+            },
+            {
+              "name": "required_status_codes",
+              "passed": true,
+              "actual": [
+                200
+              ],
+              "expected": [
+                200
+              ]
+            }
+          ]
+        }
+      ],
+      "problems": []
+    },
+    {
+      "name": "playback",
+      "passed": true,
+      "required_rungs": [
+        50,
+        100
+      ],
+      "rungs": [
+        {
+          "rung": 50,
+          "passed": true,
+          "checks": [
+            {
+              "name": "success_rate",
+              "passed": true,
+              "actual": 1.0,
+              "expected": 0.99
+            },
+            {
+              "name": "failure_rate",
+              "passed": true,
+              "actual": 0.0,
+              "expected": 0.01
+            },
+            {
+              "name": "average_throughput_bps",
+              "passed": true,
+              "actual": 2800000.0,
+              "expected": 2000000
+            },
+            {
+              "name": "first_byte_p95_ms",
+              "passed": true,
+              "actual": 1500.0,
+              "expected": 3000
+            },
+            {
+              "name": "required_status_codes",
+              "passed": true,
+              "actual": [
+                206
+              ],
+              "expected": [
+                206
+              ]
+            },
+            {
+              "name": "partial_content_ok",
+              "passed": true,
+              "actual": 500,
+              "expected": 1
+            }
+          ]
+        },
+        {
+          "rung": 100,
+          "passed": true,
+          "checks": [
+            {
+              "name": "success_rate",
+              "passed": true,
+              "actual": 0.996,
+              "expected": 0.99
+            },
+            {
+              "name": "failure_rate",
+              "passed": true,
+              "actual": 0.004,
+              "expected": 0.01
+            },
+            {
+              "name": "average_throughput_bps",
+              "passed": true,
+              "actual": 2300000.0,
+              "expected": 2000000
+            },
+            {
+              "name": "first_byte_p95_ms",
+              "passed": true,
+              "actual": 2600.0,
+              "expected": 3000
+            },
+            {
+              "name": "required_status_codes",
+              "passed": true,
+              "actual": [
+                206
+              ],
+              "expected": [
+                206
+              ]
+            },
+            {
+              "name": "partial_content_ok",
+              "passed": true,
+              "actual": 996,
+              "expected": 1
+            }
+          ]
+        }
+      ],
+      "problems": []
+    }
+  ]
+}

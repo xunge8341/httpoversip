@@ -1,0 +1,2596 @@
+diff -ruN original_stage11/PATCH_20260328_DEFAULT_FIELD_CONFIG_UPDATE.md p1_defaultcfg/src/PATCH_20260328_DEFAULT_FIELD_CONFIG_UPDATE.md
+--- original_stage11/PATCH_20260328_DEFAULT_FIELD_CONFIG_UPDATE.md	1970-01-01 00:00:00.000000000 +0000
++++ p1_defaultcfg/src/PATCH_20260328_DEFAULT_FIELD_CONFIG_UPDATE.md	2026-03-28 12:10:22.331633946 +0000
+@@ -0,0 +1,21 @@
++# PATCH 2026-03-28 默认现场配置更新
++
++本补丁将现场默认模板同步到用户提供的上下级域参数：
++
++- 上级域：`38.120.2.92:5060` / 设备号 `31010900002000000001`
++- 上级视角下级安全边界：`38.120.3.138:5060` / 设备号 `31010900002000000002`
++- 下级域：`15.169.35.59:5060` / 设备号 `31010900002000000002`
++- 下级视角上级安全边界：`15.169.35.5:5060` / 设备号 `31010900002000000001`
++- RTP：`20000-20999/UDP`
++- 本地映射端口：`8000-9000`
++- 上级代理映射发布地址：`38.120.3.138:8086`
++- 下级真实资源地址：`http://15.169.129.50:8086`
++
++涉及目录：
++
++- `configs/field/*`
++- `release_configs/*`
++- `release_configs/field_runthrough_one_mapping_one_port/*`
++- `docs/*`
++
++额外说明：用户原始输入中的“下级域本域地址”为 `.169.35.59`。本补丁按 `15.169.35.59` 处理；若现场最终 IP 不同，请以实际网络规划覆写。
+diff -ruN original_stage11/configs/field/downstream/base/resources.json p1_defaultcfg/src/configs/field/downstream/base/resources.json
+--- original_stage11/configs/field/downstream/base/resources.json	2026-03-28 11:28:10.000000000 +0000
++++ p1_defaultcfg/src/configs/field/downstream/base/resources.json	2026-03-28 12:10:22.327543172 +0000
+@@ -4,9 +4,9 @@
+     "resource_code": "lab.http.001",
+     "name": "Lab HTTP Resource",
+     "enabled": true,
+-    "description": "下级真实执行资源；target_url 仅在 resources 真源维护",
++    "description": "下级真实执行资源；本地资源地址 15.169.129.50:8086",
+     "updated_at": "2026-03-28T00:00:00Z",
+-    "target_url": "http://192.168.137.43:80",
++    "target_url": "http://15.169.129.50:8086",
+     "methods": [
+       "GET",
+       "POST"
+diff -ruN original_stage11/configs/field/downstream/base/topology.json p1_defaultcfg/src/configs/field/downstream/base/topology.json
+--- original_stage11/configs/field/downstream/base/topology.json	2026-03-28 11:28:10.000000000 +0000
++++ p1_defaultcfg/src/configs/field/downstream/base/topology.json	2026-03-28 12:10:22.326230818 +0000
+@@ -1,41 +1,41 @@
+ {
+-  "local_node_id": "downstream-gateway-192-168-137-1",
++  "local_node_id": "downstream-gateway-31010900002000000002",
+   "nodes": [
+     {
+-      "id": "downstream-gateway-192-168-137-1",
++      "id": "downstream-gateway-31010900002000000002",
+       "name": "Downstream Gateway",
+       "role": "local",
+       "enabled": true,
+-      "device_id": "34020000002000000001",
+-      "sip_ip": "192.168.137.1",
++      "device_id": "31010900002000000002",
++      "sip_ip": "15.169.35.59",
+       "sip_port": 5060,
+-      "media_ip": "192.168.137.1",
+-      "media_port_start": 21000,
+-      "media_port_end": 21999,
++      "media_ip": "15.169.35.59",
++      "media_port_start": 20000,
++      "media_port_end": 20999,
+       "http_bind_ip": "0.0.0.0",
+-      "http_port_start": 28080,
+-      "http_port_end": 28080,
++      "http_port_start": 8000,
++      "http_port_end": 9000,
+       "transport": "udp",
+       "network_mode": "downstream",
+-      "register_auth_username": "34020000002000000001",
++      "register_auth_username": "31010900002000000002",
+       "register_auth_password": "downstream-register-pass",
+-      "register_auth_realm": "34020000002000000043",
+-      "description": "下级执行节点，主动 REGISTER 到上级"
++      "register_auth_realm": "31010900002000000001",
++      "description": "下级域本地节点；主动向上级安全边界地址注册"
+     },
+     {
+-      "id": "upstream-gateway-192-168-137-43",
++      "id": "upstream-gateway-31010900002000000001",
+       "name": "Upstream Gateway",
+       "role": "peer",
+       "enabled": true,
+-      "device_id": "34020000002000000043",
+-      "sip_ip": "192.168.137.43",
++      "device_id": "31010900002000000001",
++      "sip_ip": "15.169.35.5",
+       "sip_port": 5060,
+-      "media_ip": "192.168.137.43",
++      "media_ip": "15.169.35.5",
+       "media_port_start": 20000,
+       "media_port_end": 20999,
+       "transport": "udp",
+       "network_mode": "upstream",
+-      "description": "上级入口节点"
++      "description": "上级域安全边界节点"
+     }
+   ]
+ }
+diff -ruN original_stage11/configs/field/downstream/bootstrap.json p1_defaultcfg/src/configs/field/downstream/bootstrap.json
+--- original_stage11/configs/field/downstream/bootstrap.json	2026-03-28 11:28:10.000000000 +0000
++++ p1_defaultcfg/src/configs/field/downstream/bootstrap.json	2026-03-28 12:10:22.324430926 +0000
+@@ -24,8 +24,8 @@
+     "max_packet_mb": 8,
+     "channel": {
+       "network": "udp",
+-      "listen_address": "192.168.137.1:5060",
+-      "remote_address": "192.168.137.43:5060",
++      "listen_address": "15.169.35.59:5060",
++      "remote_address": "15.169.35.5:5060",
+       "pace_interval_ms": 2,
+       "arq_window_size": 4096,
+       "max_inflight_mb": 64,
+diff -ruN original_stage11/configs/field/upstream/base/proxy_mappings.json p1_defaultcfg/src/configs/field/upstream/base/proxy_mappings.json
+--- original_stage11/configs/field/upstream/base/proxy_mappings.json	2026-03-28 11:28:10.000000000 +0000
++++ p1_defaultcfg/src/configs/field/upstream/base/proxy_mappings.json	2026-03-28 12:10:22.330604146 +0000
+@@ -3,7 +3,7 @@
+     "id": "exp-lab-http-001",
+     "resource_code": "lab.http.001",
+     "enabled": true,
+-    "peer_node_id": "downstream-gateway-192-168-137-1",
++    "peer_node_id": "downstream-gateway-31010900002000000002",
+     "target_url": "",
+     "methods": [
+       "GET",
+@@ -14,7 +14,7 @@
+     "connect_timeout_ms": 3000,
+     "request_timeout_ms": 180000,
+     "response_timeout_ms": 5000,
+-    "description": "上级入口映射；通过 resource_code 对应下级 resources 真源执行",
++    "description": "上级入口映射；监听 :8086，外部经安全边界地址 38.120.3.138:8086 访问，下游执行资源由 resource_code 对应",
+     "updated_at": "2026-03-28T00:00:00Z",
+     "max_request_body_mb": 2,
+     "max_inline_response_body_mb": 8,
+diff -ruN original_stage11/configs/field/upstream/base/resources.json p1_defaultcfg/src/configs/field/upstream/base/resources.json
+--- original_stage11/configs/field/upstream/base/resources.json	2026-03-28 11:28:10.000000000 +0000
++++ p1_defaultcfg/src/configs/field/upstream/base/resources.json	2026-03-28 12:10:22.326948219 +0000
+@@ -4,7 +4,7 @@
+     "resource_code": "lab.http.001",
+     "name": "Lab HTTP Resource",
+     "enabled": true,
+-    "description": "上级仅保留资源标识，不落真实 target",
++    "description": "上级仅保留资源标识；代理映射对外发布地址 38.120.3.138:8086",
+     "updated_at": "2026-03-28T00:00:00Z"
+   }
+ ]
+diff -ruN original_stage11/configs/field/upstream/base/topology.json p1_defaultcfg/src/configs/field/upstream/base/topology.json
+--- original_stage11/configs/field/upstream/base/topology.json	2026-03-28 11:28:10.000000000 +0000
++++ p1_defaultcfg/src/configs/field/upstream/base/topology.json	2026-03-28 12:10:22.325498383 +0000
+@@ -1,42 +1,42 @@
+ {
+-  "local_node_id": "upstream-gateway-192-168-137-43",
++  "local_node_id": "upstream-gateway-31010900002000000001",
+   "nodes": [
+     {
+-      "id": "upstream-gateway-192-168-137-43",
++      "id": "upstream-gateway-31010900002000000001",
+       "name": "Upstream Gateway",
+       "role": "local",
+       "enabled": true,
+-      "device_id": "34020000002000000043",
+-      "sip_ip": "192.168.137.43",
++      "device_id": "31010900002000000001",
++      "sip_ip": "38.120.2.92",
+       "sip_port": 5060,
+-      "media_ip": "192.168.137.43",
++      "media_ip": "38.120.2.92",
+       "media_port_start": 20000,
+       "media_port_end": 20999,
+       "http_bind_ip": "0.0.0.0",
+-      "http_port_start": 18080,
+-      "http_port_end": 18080,
++      "http_port_start": 8000,
++      "http_port_end": 9000,
+       "transport": "udp",
+       "network_mode": "upstream",
+-      "register_auth_realm": "34020000002000000043",
+-      "description": "上级入口节点"
++      "register_auth_realm": "31010900002000000001",
++      "description": "上级域本地节点；对外 SIP=38.120.2.92:5060，代理映射发布地址=38.120.3.138:8086"
+     },
+     {
+-      "id": "downstream-gateway-192-168-137-1",
++      "id": "downstream-gateway-31010900002000000002",
+       "name": "Downstream Gateway",
+       "role": "peer",
+       "enabled": true,
+-      "device_id": "34020000002000000001",
+-      "sip_ip": "192.168.137.1",
++      "device_id": "31010900002000000002",
++      "sip_ip": "38.120.3.138",
+       "sip_port": 5060,
+-      "media_ip": "192.168.137.1",
+-      "media_port_start": 21000,
+-      "media_port_end": 21999,
++      "media_ip": "38.120.3.138",
++      "media_port_start": 20000,
++      "media_port_end": 20999,
+       "transport": "udp",
+       "network_mode": "downstream",
+-      "register_auth_username": "34020000002000000001",
++      "register_auth_username": "31010900002000000002",
+       "register_auth_password": "downstream-register-pass",
+-      "register_auth_realm": "34020000002000000043",
+-      "description": "对端下级节点，要求 REGISTER Digest"
++      "register_auth_realm": "31010900002000000001",
++      "description": "下级域安全边界节点"
+     }
+   ]
+ }
+diff -ruN original_stage11/configs/field/upstream/bootstrap.json p1_defaultcfg/src/configs/field/upstream/bootstrap.json
+--- original_stage11/configs/field/upstream/bootstrap.json	2026-03-28 11:28:10.000000000 +0000
++++ p1_defaultcfg/src/configs/field/upstream/bootstrap.json	2026-03-28 12:10:22.322994532 +0000
+@@ -24,8 +24,8 @@
+     "max_packet_mb": 8,
+     "channel": {
+       "network": "udp",
+-      "listen_address": "192.168.137.43:5060",
+-      "remote_address": "192.168.137.1:5060",
++      "listen_address": "38.120.2.92:5060",
++      "remote_address": "38.120.3.138:5060",
+       "pace_interval_ms": 2,
+       "arq_window_size": 4096,
+       "max_inflight_mb": 64,
+diff -ruN original_stage11/docs/field_capacity_release_usage_20260327.md p1_defaultcfg/src/docs/field_capacity_release_usage_20260327.md
+--- original_stage11/docs/field_capacity_release_usage_20260327.md	2026-03-28 11:28:10.000000000 +0000
++++ p1_defaultcfg/src/docs/field_capacity_release_usage_20260327.md	2026-03-28 12:10:22.331495873 +0000
+@@ -12,7 +12,22 @@
+ - `dist/windows/amd64/loadtest.exe`
+ - `dist/windows/amd64/synthetic_origin.exe`
+ 
+-## 2. 上级域启动
++## 2. 默认现场参数
++
++- 上级域本地 SIP：`38.120.2.92:5060/UDP`
++- 上级域编号：`31010900002000000001`
++- 上级视角下的下级安全边界：`38.120.3.138:5060/UDP`
++- 下级域本地 SIP：`15.169.35.59:5060/UDP`
++- 下级域编号：`31010900002000000002`
++- 下级视角下的上级安全边界：`15.169.35.5:5060/UDP`
++- RTP 端口范围：`20000-20999/UDP`
++- 本地映射端口范围：`8000-9000/TCP`
++- 上级代理映射发布地址：`38.120.3.138:8086`
++- 下级真实资源地址：`http://15.169.129.50:8086`
++
++> 说明：下级域本域地址原始输入为 `.169.35.59`，默认模板按 `15.169.35.59` 落地；如现场最终地址不同，只需改下级 bootstrap/topology。
++
++## 3. 上级域启动
+ 
+ ```powershell
+ .\scripts\start_gateway_upstream.ps1
+@@ -24,7 +39,7 @@
+ .\dist\windows\amd64\httpoversip.exe -config .\configs\field\upstream\bootstrap.json
+ ```
+ 
+-## 3. 下级域启动
++## 4. 下级域启动
+ 
+ ```powershell
+ .\scripts\start_gateway_downstream.ps1
+@@ -36,29 +51,16 @@
+ .\dist\windows\amd64\httpoversip.exe -config .\configs\field\downstream\bootstrap.json
+ ```
+ 
+-## 4. 随机源启动
+-
+-```powershell
+-.\scripts\start_synthetic_origin.ps1 -Listen :18081 -LogFile .\artifacts\synthetic_origin.log
+-```
+-
+ ## 5. 并发阶梯压测
+ 
+ - 单路档位：`2MB / 4MB / 8MB`
+ - 并发档位：`50 / 100 / 150 / 200`
+ - SIP 端口：`5060/UDP`
+-- RTP 端口：`20000-21999/UDP`
+-
+-```powershell
+-.\scripts\validate_gateway_ladder.ps1 -Profile 2MB -Target http://127.0.0.1:8080/proxy/mapping-capacity-download-001/download/random -OutputDir .\artifacts\field-ladder-2mb
+-```
+-
+-```powershell
+-.\scripts\validate_gateway_ladder.ps1 -Profile 4MB -Target http://127.0.0.1:8080/proxy/mapping-capacity-download-001/download/random -OutputDir .\artifacts\field-ladder-4mb
+-```
++- RTP 端口：`20000-20999/UDP`
++- 建议外部访问入口：`http://38.120.3.138:8086/`
+ 
+ ```powershell
+-.\scripts\validate_gateway_ladder.ps1 -Profile 8MB -Target http://127.0.0.1:8080/proxy/mapping-capacity-download-001/download/random -OutputDir .\artifacts\field-ladder-8mb
++.\scripts\validate_gateway_ladder.ps1 -Profile 2MB -Target http://127.0.0.1:8086/ -OutputDir .\artifacts\field-ladder-2mb
+ ```
+ 
+ ## 6. 诊断采集
+diff -ruN original_stage11/gateway/api/server.go p1_defaultcfg/src/gateway/api/server.go
+--- original_stage11/gateway/api/server.go	2026-03-28 11:28:10.000000000 +0000
++++ p1_defaultcfg/src/gateway/api/server.go	2026-03-28 11:50:43.000000000 +0000
+@@ -301,7 +301,11 @@
+ 		h.deps.ProxyMetrics.ObserveProxyRequest(true)
+ 	}
+ 	if err := transportproxy.WriteHTTPResponse(w, result); err != nil {
+-		h.deps.Logger.Warn("proxy write response failed", "mapping_id", mappingID, "error", err)
++		attrs := []any{"mapping_id", mappingID, "error", err}
++		if ctxErr := r.Context().Err(); ctxErr != nil {
++			attrs = append(attrs, "cancel_reason", ctxErr)
++		}
++		h.deps.Logger.Warn("proxy write response failed", attrs...)
+ 	}
+ }
+ 
+diff -ruN original_stage11/gateway/domain/transport.go p1_defaultcfg/src/gateway/domain/transport.go
+--- original_stage11/gateway/domain/transport.go	2026-03-28 11:28:10.000000000 +0000
++++ p1_defaultcfg/src/gateway/domain/transport.go	2026-03-28 11:45:44.000000000 +0000
+@@ -2,13 +2,19 @@
+ 
+ type Transport struct {
+ 	DefaultResponseMode          ResponseMode `json:"default_response_mode"`
+-	DownloadTotalBitrateBPS      int64        `json:"download_total_bitrate_bps"`
+-	DownloadSingleBitrateBPS     int64        `json:"download_single_bitrate_bps"`
+-	DownloadMaxParallelPerDevice int          `json:"download_max_parallel_per_device"`
+-	DownloadMaxSegmentParallel   int          `json:"download_max_segment_parallel"`
+-	PlaybackTotalBitrateBPS      int64        `json:"playback_total_bitrate_bps,omitempty"`
+-	PlaybackSingleBitrateBPS     int64        `json:"playback_single_bitrate_bps,omitempty"`
+-	PlaybackMaxParallelPerDevice int          `json:"playback_max_parallel_per_device"`
++	DownloadTotalBitrateBPS          int64        `json:"download_total_bitrate_bps"`
++	DownloadSingleBitrateBPS         int64        `json:"download_single_bitrate_bps"`
++	DownloadMaxParallelPerDevice     int          `json:"download_max_parallel_per_device"`
++	DownloadMaxSegmentParallel       int          `json:"download_max_segment_parallel"`
++	DownloadPerTransferWindowBytes   int64        `json:"download_per_transfer_window_bytes,omitempty"`
++	DownloadPerDeviceWindowBytes     int64        `json:"download_per_device_window_bytes,omitempty"`
++	DownloadRateShapeBPS             int64        `json:"download_rate_shape_bps,omitempty"`
++	PlaybackTotalBitrateBPS          int64        `json:"playback_total_bitrate_bps,omitempty"`
++	PlaybackSingleBitrateBPS         int64        `json:"playback_single_bitrate_bps,omitempty"`
++	PlaybackMaxParallelPerDevice     int          `json:"playback_max_parallel_per_device"`
++	PlaybackPerTransferWindowBytes   int64        `json:"playback_per_transfer_window_bytes,omitempty"`
++	PlaybackPerDeviceWindowBytes     int64        `json:"playback_per_device_window_bytes,omitempty"`
++	PlaybackRateShapeBPS             int64        `json:"playback_rate_shape_bps,omitempty"`
+ 	PlaybackJitterBufferMS       int          `json:"playback_jitter_buffer_ms"`
+ 	PlaybackGapTimeoutMS         int          `json:"playback_gap_timeout_ms"`
+ 	PlaybackReorderWindow        int          `json:"playback_reorder_window"`
+diff -ruN original_stage11/gateway/repository/proxy_mapping_runtime.go p1_defaultcfg/src/gateway/repository/proxy_mapping_runtime.go
+--- original_stage11/gateway/repository/proxy_mapping_runtime.go	2026-03-28 11:28:10.000000000 +0000
++++ p1_defaultcfg/src/gateway/repository/proxy_mapping_runtime.go	2026-03-28 11:52:04.000000000 +0000
+@@ -5,6 +5,7 @@
+ 	"fmt"
+ 	"sort"
+ 	"strings"
++	"sync"
+ 
+ 	"httpoversip/gateway/domain"
+ 	gb28181service "httpoversip/transport/gb28181"
+@@ -16,6 +17,14 @@
+ type RuntimeProxyMappingRepository struct {
+ 	runtime               RuntimeConfigRepository
+ 	remoteCatalogProvider func() []gb28181service.RemoteCatalogResource
++	mu                    sync.RWMutex
++	cache                 runtimeProxyMappingCache
++}
++
++type runtimeProxyMappingCache struct {
++	revision uint64
++	items    []transportproxy.Mapping
++	index    map[string]transportproxy.Mapping
+ }
+ 
+ func NewRuntimeProxyMappingRepository(runtimeRepo RuntimeConfigRepository) *RuntimeProxyMappingRepository {
+@@ -34,17 +43,64 @@
+ 	if r == nil || r.runtime == nil {
+ 		return nil, nil
+ 	}
+-	topology, err := r.runtime.GetTopology(ctx)
++	cache, err := r.ensureCache(ctx)
+ 	if err != nil {
+ 		return nil, err
+ 	}
++	return cloneProjectedMappings(cache.items), nil
++}
++
++func (r *RuntimeProxyMappingRepository) GetMapping(ctx context.Context, mappingID string) (transportproxy.Mapping, bool, error) {
++	cache, err := r.ensureCache(ctx)
++	if err != nil {
++		return transportproxy.Mapping{}, false, err
++	}
++	item, ok := cache.index[strings.TrimSpace(mappingID)]
++	if !ok {
++		return transportproxy.Mapping{}, false, nil
++	}
++	return item, true, nil
++}
++
++func (r *RuntimeProxyMappingRepository) ensureCache(ctx context.Context) (runtimeProxyMappingCache, error) {
++	state, err := r.runtime.GetRuntimeConfigState(ctx)
++	if err != nil {
++		return runtimeProxyMappingCache{}, err
++	}
++	revision := state.Revision
++	r.mu.RLock()
++	cached := r.cache
++	if cached.revision == revision && cached.index != nil {
++		r.mu.RUnlock()
++		return cloneRuntimeProxyMappingCache(cached), nil
++	}
++	r.mu.RUnlock()
++
++	cache, err := r.rebuildCache(ctx, revision)
++	if err != nil {
++		return runtimeProxyMappingCache{}, err
++	}
++	r.mu.Lock()
++	defer r.mu.Unlock()
++	if r.cache.revision == revision && r.cache.index != nil {
++		return cloneRuntimeProxyMappingCache(r.cache), nil
++	}
++	r.cache = cache
++	return cloneRuntimeProxyMappingCache(cache), nil
++}
++
++func (r *RuntimeProxyMappingRepository) rebuildCache(ctx context.Context, revision uint64) (runtimeProxyMappingCache, error) {
++	topology, err := r.runtime.GetTopology(ctx)
++	if err != nil {
++		return runtimeProxyMappingCache{}, err
++	}
+ 	resources, err := r.runtime.ListResources(ctx)
+ 	if err != nil {
+-		return nil, err
++		return runtimeProxyMappingCache{}, err
+ 	}
+ 	proxyConfigs, err := r.runtime.ListProxyMappings(ctx)
+ 	if err != nil {
+-		return nil, err
++		return runtimeProxyMappingCache{}, err
+ 	}
+ 
+ 	resourceIndex := buildResourceIndex(resources)
+@@ -71,25 +127,28 @@
+ 	}
+ 
+ 	items := make([]transportproxy.Mapping, 0, len(dedup))
++	index := make(map[string]transportproxy.Mapping, len(dedup))
+ 	for _, item := range dedup {
+ 		items = append(items, item)
++		index[strings.TrimSpace(item.MappingID)] = item
+ 	}
+ 	sort.Slice(items, func(i, j int) bool { return items[i].MappingID < items[j].MappingID })
+-	return items, nil
++	return runtimeProxyMappingCache{revision: revision, items: items, index: index}, nil
+ }
+ 
+-func (r *RuntimeProxyMappingRepository) GetMapping(ctx context.Context, mappingID string) (transportproxy.Mapping, bool, error) {
+-	items, err := r.ListMappings(ctx)
+-	if err != nil {
+-		return transportproxy.Mapping{}, false, err
++func cloneRuntimeProxyMappingCache(cache runtimeProxyMappingCache) runtimeProxyMappingCache {
++	cloned := runtimeProxyMappingCache{revision: cache.revision, items: cloneProjectedMappings(cache.items), index: map[string]transportproxy.Mapping{}}
++	for key, item := range cache.index {
++		cloned.index[key] = item
+ 	}
+-	trimmedID := strings.TrimSpace(mappingID)
+-	for _, item := range items {
+-		if item.MappingID == trimmedID {
+-			return item, true, nil
+-		}
++	return cloned
++}
++
++func cloneProjectedMappings(items []transportproxy.Mapping) []transportproxy.Mapping {
++	if len(items) == 0 {
++		return nil
+ 	}
+-	return transportproxy.Mapping{}, false, nil
++	return append([]transportproxy.Mapping(nil), items...)
+ }
+ 
+ func resourceToMapping(resource domain.Resource, topology domain.Topology) (transportproxy.Mapping, bool) {
+diff -ruN original_stage11/gateway/repository/proxy_mapping_runtime_test.go p1_defaultcfg/src/gateway/repository/proxy_mapping_runtime_test.go
+--- original_stage11/gateway/repository/proxy_mapping_runtime_test.go	2026-03-28 11:28:10.000000000 +0000
++++ p1_defaultcfg/src/gateway/repository/proxy_mapping_runtime_test.go	2026-03-28 12:02:36.000000000 +0000
+@@ -61,3 +61,47 @@
+ 		t.Fatalf("remote catalog mapping should be enabled auto-generated formal mapping: %+v", item)
+ 	}
+ }
++
++func TestRuntimeProxyMappingRepositoryRefreshesCacheOnRevisionChange(t *testing.T) {
++	repo := NewMemoryRuntimeConfigRepository(domain.RuntimeConfig{
++		Topology:  domain.Topology{Nodes: []domain.Node{{ID: "peer-1", Role: domain.NodePeer, Enabled: true, DeviceID: "34020000001320000001"}}},
++		Resources: []domain.Resource{{ResourceCode: "R1", Name: "resource-1", Enabled: true, TargetURL: "http://198.51.100.10:8080", Methods: []string{"GET"}, ResponseMode: domain.ResponseInline}},
++		Transport: domain.Transport{DefaultResponseMode: domain.ResponseAuto},
++	}, RuntimeConfigMetadata{})
++	projected := NewRuntimeProxyMappingRepository(repo)
++
++	if _, ok, err := projected.GetMapping(context.Background(), "resource.R1"); err != nil || !ok {
++		t.Fatalf("expected initial mapping, ok=%v err=%v", ok, err)
++	}
++
++	_, err := repo.ReplaceRuntimeConfig(context.Background(), domain.RuntimeConfig{
++		Topology:  domain.Topology{Nodes: []domain.Node{{ID: "peer-1", Role: domain.NodePeer, Enabled: true, DeviceID: "34020000001320000001"}}},
++		Resources: []domain.Resource{{ResourceCode: "R2", Name: "resource-2", Enabled: true, TargetURL: "http://198.51.100.20:8080", Methods: []string{"GET"}, ResponseMode: domain.ResponseInline}},
++		Transport: domain.Transport{DefaultResponseMode: domain.ResponseAuto},
++	}, RuntimeConfigMetadata{Reason: "test-refresh"})
++	if err != nil {
++		t.Fatalf("ReplaceRuntimeConfig() error = %v", err)
++	}
++
++	if _, ok, err := projected.GetMapping(context.Background(), "resource.R1"); err != nil || ok {
++		t.Fatalf("stale mapping should disappear after revision refresh, ok=%v err=%v", ok, err)
++	}
++	item, ok, err := projected.GetMapping(context.Background(), "resource.R2")
++	if err != nil {
++		t.Fatalf("GetMapping(resource.R2) error = %v", err)
++	}
++	if !ok {
++		t.Fatalf("expected refreshed mapping to be available")
++	}
++	if item.TargetBaseURL != "http://198.51.100.20:8080" {
++		t.Fatalf("unexpected refreshed mapping: %+v", item)
++	}
++
++	items, err := projected.ListMappings(context.Background())
++	if err != nil {
++		t.Fatalf("ListMappings() error = %v", err)
++	}
++	if len(items) != 1 || items[0].MappingID != "resource.R2" {
++		t.Fatalf("unexpected refreshed mapping list: %+v", items)
++	}
++}
+diff -ruN original_stage11/hostbuilder/field_config_defaults_test.go p1_defaultcfg/src/hostbuilder/field_config_defaults_test.go
+--- original_stage11/hostbuilder/field_config_defaults_test.go	1970-01-01 00:00:00.000000000 +0000
++++ p1_defaultcfg/src/hostbuilder/field_config_defaults_test.go	2026-03-28 12:11:38.036763750 +0000
+@@ -0,0 +1,135 @@
++package hostbuilder
++
++import (
++	"path/filepath"
++	"testing"
++)
++
++func TestLoadFieldAndReleaseDefaultConfigs(t *testing.T) {
++	t.Parallel()
++
++	cases := []struct {
++		name          string
++		path          string
++		wantListen    string
++		wantRemote    string
++		wantLocalID   string
++		wantDeviceID  string
++		wantTargetURL string
++		wantPeerID    string
++	}{
++		{
++			name:         "field upstream",
++			path:         filepath.Join("..", "configs", "field", "upstream", "bootstrap.json"),
++			wantListen:   "38.120.2.92:5060",
++			wantRemote:   "38.120.3.138:5060",
++			wantLocalID:  "upstream-gateway-31010900002000000001",
++			wantDeviceID: "31010900002000000001",
++			wantPeerID:   "downstream-gateway-31010900002000000002",
++		},
++		{
++			name:          "field downstream",
++			path:          filepath.Join("..", "configs", "field", "downstream", "bootstrap.json"),
++			wantListen:    "15.169.35.59:5060",
++			wantRemote:    "15.169.35.5:5060",
++			wantLocalID:   "downstream-gateway-31010900002000000002",
++			wantDeviceID:  "31010900002000000002",
++			wantTargetURL: "http://15.169.129.50:8086",
++		},
++		{
++			name:         "release upstream",
++			path:         filepath.Join("..", "release_configs", "upstream", "bootstrap.json"),
++			wantListen:   "38.120.2.92:5060",
++			wantRemote:   "38.120.3.138:5060",
++			wantLocalID:  "upstream-gateway-31010900002000000001",
++			wantDeviceID: "31010900002000000001",
++			wantPeerID:   "downstream-gateway-31010900002000000002",
++		},
++		{
++			name:          "release downstream",
++			path:          filepath.Join("..", "release_configs", "downstream", "bootstrap.json"),
++			wantListen:    "15.169.35.59:5060",
++			wantRemote:    "15.169.35.5:5060",
++			wantLocalID:   "downstream-gateway-31010900002000000002",
++			wantDeviceID:  "31010900002000000002",
++			wantTargetURL: "http://15.169.129.50:8086",
++		},
++		{
++			name:         "runthrough upstream",
++			path:         filepath.Join("..", "release_configs", "field_runthrough_one_mapping_one_port", "upstream", "bootstrap.json"),
++			wantListen:   "38.120.2.92:5060",
++			wantRemote:   "38.120.3.138:5060",
++			wantLocalID:  "upstream-gateway-31010900002000000001",
++			wantDeviceID: "31010900002000000001",
++			wantPeerID:   "downstream-gateway-31010900002000000002",
++		},
++		{
++			name:          "runthrough downstream",
++			path:          filepath.Join("..", "release_configs", "field_runthrough_one_mapping_one_port", "downstream", "bootstrap.json"),
++			wantListen:    "15.169.35.59:5060",
++			wantRemote:    "15.169.35.5:5060",
++			wantLocalID:   "downstream-gateway-31010900002000000002",
++			wantDeviceID:  "31010900002000000002",
++			wantTargetURL: "http://15.169.129.50:8086",
++		},
++	}
++
++	for _, tc := range cases {
++		tc := tc
++		t.Run(tc.name, func(t *testing.T) {
++			t.Parallel()
++			options, err := LoadOptionsFromPath(tc.path)
++			if err != nil {
++				t.Fatalf("LoadOptionsFromPath(%s) error = %v", tc.path, err)
++			}
++			if options.Channel.ListenAddress != tc.wantListen {
++				t.Fatalf("listen = %s, want %s", options.Channel.ListenAddress, tc.wantListen)
++			}
++			if options.Channel.RemoteAddress != tc.wantRemote {
++				t.Fatalf("remote = %s, want %s", options.Channel.RemoteAddress, tc.wantRemote)
++			}
++			var localFound bool
++			for _, node := range options.RuntimeConfig.Topology.Nodes {
++				if node.ID != options.RuntimeConfig.Topology.LocalNodeID {
++					continue
++				}
++				localFound = true
++				if node.ID != tc.wantLocalID {
++					t.Fatalf("local node id = %s, want %s", node.ID, tc.wantLocalID)
++				}
++				if node.DeviceID != tc.wantDeviceID {
++					t.Fatalf("local device id = %s, want %s", node.DeviceID, tc.wantDeviceID)
++				}
++				if node.MediaPortStart != 20000 || node.MediaPortEnd != 20999 {
++					t.Fatalf("local media port range = %d-%d, want 20000-20999", node.MediaPortStart, node.MediaPortEnd)
++				}
++				if node.HTTPPortStart != 8000 || node.HTTPPortEnd != 9000 {
++					t.Fatalf("local http port range = %d-%d, want 8000-9000", node.HTTPPortStart, node.HTTPPortEnd)
++				}
++			}
++			if !localFound {
++				t.Fatalf("local node %s not found", options.RuntimeConfig.Topology.LocalNodeID)
++			}
++			if tc.wantPeerID != "" {
++				if len(options.RuntimeConfig.ProxyMappings) != 1 {
++					t.Fatalf("proxy mappings len = %d, want 1", len(options.RuntimeConfig.ProxyMappings))
++				}
++				mapping := options.RuntimeConfig.ProxyMappings[0]
++				if mapping.PeerNodeID != tc.wantPeerID {
++					t.Fatalf("peer_node_id = %s, want %s", mapping.PeerNodeID, tc.wantPeerID)
++				}
++				if mapping.IngressListen() != ":8086" {
++					t.Fatalf("entrypoint listen = %s, want :8086", mapping.IngressListen())
++				}
++			}
++			if tc.wantTargetURL != "" {
++				if len(options.RuntimeConfig.Resources) != 1 {
++					t.Fatalf("resources len = %d, want 1", len(options.RuntimeConfig.Resources))
++				}
++				if options.RuntimeConfig.Resources[0].TargetURL != tc.wantTargetURL {
++					t.Fatalf("resource target = %s, want %s", options.RuntimeConfig.Resources[0].TargetURL, tc.wantTargetURL)
++				}
++			}
++		})
++	}
++}
+diff -ruN original_stage11/release_configs/README.md p1_defaultcfg/src/release_configs/README.md
+--- original_stage11/release_configs/README.md	2026-03-28 11:28:10.000000000 +0000
++++ p1_defaultcfg/src/release_configs/README.md	2026-03-28 12:10:22.331258160 +0000
+@@ -1,8 +1,16 @@
+ # release_configs
+ 
+-本目录提供可直接联调的上下级配置：
++本目录提供可直接联调的上下级默认配置：
+ 
+-- 上级：192.168.137.43
+-- 下级：192.168.137.1
+-- 下级真实执行目标：http://192.168.137.43:80
+-- 上级只保留入口映射，不保存执行侧 target
++- 上级域本地 SIP：`38.120.2.92:5060/UDP`
++- 上级域编号：`31010900002000000001`
++- 上级视角下的下级安全边界：`38.120.3.138:5060/UDP`
++- 下级域本地 SIP：`15.169.35.59:5060/UDP`
++- 下级域编号：`31010900002000000002`
++- 下级视角下的上级安全边界：`15.169.35.5:5060/UDP`
++- RTP 端口范围：`20000-20999/UDP`
++- 本地映射端口范围：`8000-9000/TCP`
++- 上级代理映射发布地址：`38.120.3.138:8086`
++- 下级真实执行资源地址：`http://15.169.129.50:8086`
++
++> 说明：用户提供的“下级域本域地址”为 `.169.35.59`，这里按现场常见录入缺位处理为 `15.169.35.59` 写入默认模板。
+diff -ruN original_stage11/release_configs/downstream/base/resources.json p1_defaultcfg/src/release_configs/downstream/base/resources.json
+--- original_stage11/release_configs/downstream/base/resources.json	2026-03-28 11:28:10.000000000 +0000
++++ p1_defaultcfg/src/release_configs/downstream/base/resources.json	2026-03-28 12:10:22.330313892 +0000
+@@ -4,9 +4,9 @@
+     "resource_code": "lab.http.001",
+     "name": "Lab HTTP Resource",
+     "enabled": true,
+-    "description": "下级真实执行资源；target_url 仅在 resources 真源维护",
++    "description": "下级真实执行资源；本地资源地址 15.169.129.50:8086",
+     "updated_at": "2026-03-28T00:00:00Z",
+-    "target_url": "http://192.168.137.43:80",
++    "target_url": "http://15.169.129.50:8086",
+     "methods": [
+       "GET",
+       "POST"
+diff -ruN original_stage11/release_configs/downstream/base/topology.json p1_defaultcfg/src/release_configs/downstream/base/topology.json
+--- original_stage11/release_configs/downstream/base/topology.json	2026-03-28 11:28:10.000000000 +0000
++++ p1_defaultcfg/src/release_configs/downstream/base/topology.json	2026-03-28 12:10:22.326476625 +0000
+@@ -1,41 +1,41 @@
+ {
+-  "local_node_id": "downstream-gateway-192-168-137-1",
++  "local_node_id": "downstream-gateway-31010900002000000002",
+   "nodes": [
+     {
+-      "id": "downstream-gateway-192-168-137-1",
++      "id": "downstream-gateway-31010900002000000002",
+       "name": "Downstream Gateway",
+       "role": "local",
+       "enabled": true,
+-      "device_id": "34020000002000000001",
+-      "sip_ip": "192.168.137.1",
++      "device_id": "31010900002000000002",
++      "sip_ip": "15.169.35.59",
+       "sip_port": 5060,
+-      "media_ip": "192.168.137.1",
+-      "media_port_start": 21000,
+-      "media_port_end": 21999,
++      "media_ip": "15.169.35.59",
++      "media_port_start": 20000,
++      "media_port_end": 20999,
+       "http_bind_ip": "0.0.0.0",
+-      "http_port_start": 28080,
+-      "http_port_end": 28080,
++      "http_port_start": 8000,
++      "http_port_end": 9000,
+       "transport": "udp",
+       "network_mode": "downstream",
+-      "register_auth_username": "34020000002000000001",
++      "register_auth_username": "31010900002000000002",
+       "register_auth_password": "downstream-register-pass",
+-      "register_auth_realm": "34020000002000000043",
+-      "description": "下级执行节点，主动 REGISTER 到上级"
++      "register_auth_realm": "31010900002000000001",
++      "description": "下级域本地节点；主动向上级安全边界地址注册"
+     },
+     {
+-      "id": "upstream-gateway-192-168-137-43",
++      "id": "upstream-gateway-31010900002000000001",
+       "name": "Upstream Gateway",
+       "role": "peer",
+       "enabled": true,
+-      "device_id": "34020000002000000043",
+-      "sip_ip": "192.168.137.43",
++      "device_id": "31010900002000000001",
++      "sip_ip": "15.169.35.5",
+       "sip_port": 5060,
+-      "media_ip": "192.168.137.43",
++      "media_ip": "15.169.35.5",
+       "media_port_start": 20000,
+       "media_port_end": 20999,
+       "transport": "udp",
+       "network_mode": "upstream",
+-      "description": "上级入口节点"
++      "description": "上级域安全边界节点"
+     }
+   ]
+ }
+diff -ruN original_stage11/release_configs/downstream/bootstrap.json p1_defaultcfg/src/release_configs/downstream/bootstrap.json
+--- original_stage11/release_configs/downstream/bootstrap.json	2026-03-28 11:28:10.000000000 +0000
++++ p1_defaultcfg/src/release_configs/downstream/bootstrap.json	2026-03-28 12:12:48.520444318 +0000
+@@ -21,12 +21,12 @@
+     "base_proxy_mappings": "base/proxy_mappings.json"
+   },
+   "transport": {
+-    "auth_token": "",
++    "auth_token": "field-boundary-token-20260328",
+     "max_packet_mb": 8,
+     "channel": {
+       "network": "udp",
+-      "listen_address": "192.168.137.1:5060",
+-      "remote_address": "192.168.137.43:5060",
++      "listen_address": "15.169.35.59:5060",
++      "remote_address": "15.169.35.5:5060",
+       "pace_interval_ms": 2,
+       "arq_window_size": 4096,
+       "max_inflight_mb": 64,
+diff -ruN original_stage11/release_configs/field_runthrough_one_mapping_one_port/downstream/base/resources.json p1_defaultcfg/src/release_configs/field_runthrough_one_mapping_one_port/downstream/base/resources.json
+--- original_stage11/release_configs/field_runthrough_one_mapping_one_port/downstream/base/resources.json	2026-03-28 11:28:10.000000000 +0000
++++ p1_defaultcfg/src/release_configs/field_runthrough_one_mapping_one_port/downstream/base/resources.json	2026-03-28 12:10:22.330038480 +0000
+@@ -4,9 +4,9 @@
+     "resource_code": "lab.http.001",
+     "name": "Lab HTTP Resource",
+     "enabled": true,
+-    "description": "下级真实执行资源；target_url 仅在 resources 真源维护",
++    "description": "下级真实执行资源；本地资源地址 15.169.129.50:8086",
+     "updated_at": "2026-03-28T00:00:00Z",
+-    "target_url": "http://192.168.137.43:80",
++    "target_url": "http://15.169.129.50:8086",
+     "methods": [
+       "GET",
+       "POST"
+diff -ruN original_stage11/release_configs/field_runthrough_one_mapping_one_port/downstream/base/topology.json p1_defaultcfg/src/release_configs/field_runthrough_one_mapping_one_port/downstream/base/topology.json
+--- original_stage11/release_configs/field_runthrough_one_mapping_one_port/downstream/base/topology.json	2026-03-28 11:28:10.000000000 +0000
++++ p1_defaultcfg/src/release_configs/field_runthrough_one_mapping_one_port/downstream/base/topology.json	2026-03-28 12:10:22.326709177 +0000
+@@ -1,41 +1,41 @@
+ {
+-  "local_node_id": "downstream-gateway-192-168-137-1",
++  "local_node_id": "downstream-gateway-31010900002000000002",
+   "nodes": [
+     {
+-      "id": "downstream-gateway-192-168-137-1",
++      "id": "downstream-gateway-31010900002000000002",
+       "name": "Downstream Gateway",
+       "role": "local",
+       "enabled": true,
+-      "device_id": "34020000002000000001",
+-      "sip_ip": "192.168.137.1",
++      "device_id": "31010900002000000002",
++      "sip_ip": "15.169.35.59",
+       "sip_port": 5060,
+-      "media_ip": "192.168.137.1",
+-      "media_port_start": 21000,
+-      "media_port_end": 21999,
++      "media_ip": "15.169.35.59",
++      "media_port_start": 20000,
++      "media_port_end": 20999,
+       "http_bind_ip": "0.0.0.0",
+-      "http_port_start": 28080,
+-      "http_port_end": 28080,
++      "http_port_start": 8000,
++      "http_port_end": 9000,
+       "transport": "udp",
+       "network_mode": "downstream",
+-      "register_auth_username": "34020000002000000001",
++      "register_auth_username": "31010900002000000002",
+       "register_auth_password": "downstream-register-pass",
+-      "register_auth_realm": "34020000002000000043",
+-      "description": "下级执行节点，主动 REGISTER 到上级"
++      "register_auth_realm": "31010900002000000001",
++      "description": "下级域本地节点；主动向上级安全边界地址注册"
+     },
+     {
+-      "id": "upstream-gateway-192-168-137-43",
++      "id": "upstream-gateway-31010900002000000001",
+       "name": "Upstream Gateway",
+       "role": "peer",
+       "enabled": true,
+-      "device_id": "34020000002000000043",
+-      "sip_ip": "192.168.137.43",
++      "device_id": "31010900002000000001",
++      "sip_ip": "15.169.35.5",
+       "sip_port": 5060,
+-      "media_ip": "192.168.137.43",
++      "media_ip": "15.169.35.5",
+       "media_port_start": 20000,
+       "media_port_end": 20999,
+       "transport": "udp",
+       "network_mode": "upstream",
+-      "description": "上级入口节点"
++      "description": "上级域安全边界节点"
+     }
+   ]
+ }
+diff -ruN original_stage11/release_configs/field_runthrough_one_mapping_one_port/downstream/bootstrap.json p1_defaultcfg/src/release_configs/field_runthrough_one_mapping_one_port/downstream/bootstrap.json
+--- original_stage11/release_configs/field_runthrough_one_mapping_one_port/downstream/bootstrap.json	2026-03-28 11:28:10.000000000 +0000
++++ p1_defaultcfg/src/release_configs/field_runthrough_one_mapping_one_port/downstream/bootstrap.json	2026-03-28 12:12:48.521309413 +0000
+@@ -21,12 +21,12 @@
+     "base_proxy_mappings": "base/proxy_mappings.json"
+   },
+   "transport": {
+-    "auth_token": "",
++    "auth_token": "field-boundary-token-20260328",
+     "max_packet_mb": 8,
+     "channel": {
+       "network": "udp",
+-      "listen_address": "192.168.137.1:5060",
+-      "remote_address": "192.168.137.43:5060",
++      "listen_address": "15.169.35.59:5060",
++      "remote_address": "15.169.35.5:5060",
+       "pace_interval_ms": 2,
+       "arq_window_size": 4096,
+       "max_inflight_mb": 64,
+diff -ruN original_stage11/release_configs/field_runthrough_one_mapping_one_port/downstream/profiles/field_capacity/transport.json p1_defaultcfg/src/release_configs/field_runthrough_one_mapping_one_port/downstream/profiles/field_capacity/transport.json
+--- original_stage11/release_configs/field_runthrough_one_mapping_one_port/downstream/profiles/field_capacity/transport.json	1970-01-01 00:00:00.000000000 +0000
++++ p1_defaultcfg/src/release_configs/field_runthrough_one_mapping_one_port/downstream/profiles/field_capacity/transport.json	2026-03-28 12:12:48.523733762 +0000
+@@ -0,0 +1,10 @@
++{
++  "download_total_bitrate_bps": 2147483648,
++  "download_single_bitrate_bps": 67108864,
++  "playback_total_bitrate_bps": 2147483648,
++  "playback_single_bitrate_bps": 67108864,
++  "download_max_parallel_per_device": 256,
++  "playback_max_parallel_per_device": 256,
++  "playback_reorder_window": 1024,
++  "secure_boundary": true
++}
+diff -ruN original_stage11/release_configs/field_runthrough_one_mapping_one_port/upstream/base/proxy_mappings.json p1_defaultcfg/src/release_configs/field_runthrough_one_mapping_one_port/upstream/base/proxy_mappings.json
+--- original_stage11/release_configs/field_runthrough_one_mapping_one_port/upstream/base/proxy_mappings.json	2026-03-28 11:28:10.000000000 +0000
++++ p1_defaultcfg/src/release_configs/field_runthrough_one_mapping_one_port/upstream/base/proxy_mappings.json	2026-03-28 12:10:22.330806810 +0000
+@@ -3,7 +3,7 @@
+     "id": "exp-lab-http-001",
+     "resource_code": "lab.http.001",
+     "enabled": true,
+-    "peer_node_id": "downstream-gateway-192-168-137-1",
++    "peer_node_id": "downstream-gateway-31010900002000000002",
+     "target_url": "",
+     "methods": [
+       "GET",
+@@ -14,7 +14,7 @@
+     "connect_timeout_ms": 3000,
+     "request_timeout_ms": 180000,
+     "response_timeout_ms": 5000,
+-    "description": "上级入口映射；通过 resource_code 对应下级 resources 真源执行",
++    "description": "上级入口映射；监听 :8086，外部经安全边界地址 38.120.3.138:8086 访问，下游执行资源由 resource_code 对应",
+     "updated_at": "2026-03-28T00:00:00Z",
+     "max_request_body_mb": 2,
+     "max_inline_response_body_mb": 8,
+diff -ruN original_stage11/release_configs/field_runthrough_one_mapping_one_port/upstream/base/resources.json p1_defaultcfg/src/release_configs/field_runthrough_one_mapping_one_port/upstream/base/resources.json
+--- original_stage11/release_configs/field_runthrough_one_mapping_one_port/upstream/base/resources.json	2026-03-28 11:28:10.000000000 +0000
++++ p1_defaultcfg/src/release_configs/field_runthrough_one_mapping_one_port/upstream/base/resources.json	2026-03-28 12:10:22.327175379 +0000
+@@ -4,7 +4,7 @@
+     "resource_code": "lab.http.001",
+     "name": "Lab HTTP Resource",
+     "enabled": true,
+-    "description": "上级仅保留资源标识，不落真实 target",
++    "description": "上级仅保留资源标识；代理映射对外发布地址 38.120.3.138:8086",
+     "updated_at": "2026-03-28T00:00:00Z"
+   }
+ ]
+diff -ruN original_stage11/release_configs/field_runthrough_one_mapping_one_port/upstream/base/topology.json p1_defaultcfg/src/release_configs/field_runthrough_one_mapping_one_port/upstream/base/topology.json
+--- original_stage11/release_configs/field_runthrough_one_mapping_one_port/upstream/base/topology.json	2026-03-28 11:28:10.000000000 +0000
++++ p1_defaultcfg/src/release_configs/field_runthrough_one_mapping_one_port/upstream/base/topology.json	2026-03-28 12:10:22.326025653 +0000
+@@ -1,42 +1,42 @@
+ {
+-  "local_node_id": "upstream-gateway-192-168-137-43",
++  "local_node_id": "upstream-gateway-31010900002000000001",
+   "nodes": [
+     {
+-      "id": "upstream-gateway-192-168-137-43",
++      "id": "upstream-gateway-31010900002000000001",
+       "name": "Upstream Gateway",
+       "role": "local",
+       "enabled": true,
+-      "device_id": "34020000002000000043",
+-      "sip_ip": "192.168.137.43",
++      "device_id": "31010900002000000001",
++      "sip_ip": "38.120.2.92",
+       "sip_port": 5060,
+-      "media_ip": "192.168.137.43",
++      "media_ip": "38.120.2.92",
+       "media_port_start": 20000,
+       "media_port_end": 20999,
+       "http_bind_ip": "0.0.0.0",
+-      "http_port_start": 18080,
+-      "http_port_end": 18080,
++      "http_port_start": 8000,
++      "http_port_end": 9000,
+       "transport": "udp",
+       "network_mode": "upstream",
+-      "register_auth_realm": "34020000002000000043",
+-      "description": "上级入口节点"
++      "register_auth_realm": "31010900002000000001",
++      "description": "上级域本地节点；对外 SIP=38.120.2.92:5060，代理映射发布地址=38.120.3.138:8086"
+     },
+     {
+-      "id": "downstream-gateway-192-168-137-1",
++      "id": "downstream-gateway-31010900002000000002",
+       "name": "Downstream Gateway",
+       "role": "peer",
+       "enabled": true,
+-      "device_id": "34020000002000000001",
+-      "sip_ip": "192.168.137.1",
++      "device_id": "31010900002000000002",
++      "sip_ip": "38.120.3.138",
+       "sip_port": 5060,
+-      "media_ip": "192.168.137.1",
+-      "media_port_start": 21000,
+-      "media_port_end": 21999,
++      "media_ip": "38.120.3.138",
++      "media_port_start": 20000,
++      "media_port_end": 20999,
+       "transport": "udp",
+       "network_mode": "downstream",
+-      "register_auth_username": "34020000002000000001",
++      "register_auth_username": "31010900002000000002",
+       "register_auth_password": "downstream-register-pass",
+-      "register_auth_realm": "34020000002000000043",
+-      "description": "对端下级节点，要求 REGISTER Digest"
++      "register_auth_realm": "31010900002000000001",
++      "description": "下级域安全边界节点"
+     }
+   ]
+ }
+diff -ruN original_stage11/release_configs/field_runthrough_one_mapping_one_port/upstream/bootstrap.json p1_defaultcfg/src/release_configs/field_runthrough_one_mapping_one_port/upstream/bootstrap.json
+--- original_stage11/release_configs/field_runthrough_one_mapping_one_port/upstream/bootstrap.json	2026-03-28 11:28:10.000000000 +0000
++++ p1_defaultcfg/src/release_configs/field_runthrough_one_mapping_one_port/upstream/bootstrap.json	2026-03-28 12:12:48.520938561 +0000
+@@ -21,12 +21,12 @@
+     "base_proxy_mappings": "base/proxy_mappings.json"
+   },
+   "transport": {
+-    "auth_token": "",
++    "auth_token": "field-boundary-token-20260328",
+     "max_packet_mb": 8,
+     "channel": {
+       "network": "udp",
+-      "listen_address": "192.168.137.43:5060",
+-      "remote_address": "192.168.137.1:5060",
++      "listen_address": "38.120.2.92:5060",
++      "remote_address": "38.120.3.138:5060",
+       "pace_interval_ms": 2,
+       "arq_window_size": 4096,
+       "max_inflight_mb": 64,
+diff -ruN original_stage11/release_configs/field_runthrough_one_mapping_one_port/upstream/profiles/field_capacity/transport.json p1_defaultcfg/src/release_configs/field_runthrough_one_mapping_one_port/upstream/profiles/field_capacity/transport.json
+--- original_stage11/release_configs/field_runthrough_one_mapping_one_port/upstream/profiles/field_capacity/transport.json	1970-01-01 00:00:00.000000000 +0000
++++ p1_defaultcfg/src/release_configs/field_runthrough_one_mapping_one_port/upstream/profiles/field_capacity/transport.json	2026-03-28 12:12:48.522305136 +0000
+@@ -0,0 +1,10 @@
++{
++  "download_total_bitrate_bps": 2147483648,
++  "download_single_bitrate_bps": 67108864,
++  "playback_total_bitrate_bps": 2147483648,
++  "playback_single_bitrate_bps": 67108864,
++  "download_max_parallel_per_device": 256,
++  "playback_max_parallel_per_device": 256,
++  "playback_reorder_window": 1024,
++  "secure_boundary": true
++}
+diff -ruN original_stage11/release_configs/upstream/base/proxy_mappings.json p1_defaultcfg/src/release_configs/upstream/base/proxy_mappings.json
+--- original_stage11/release_configs/upstream/base/proxy_mappings.json	2026-03-28 11:28:10.000000000 +0000
++++ p1_defaultcfg/src/release_configs/upstream/base/proxy_mappings.json	2026-03-28 12:10:22.331039003 +0000
+@@ -3,7 +3,7 @@
+     "id": "exp-lab-http-001",
+     "resource_code": "lab.http.001",
+     "enabled": true,
+-    "peer_node_id": "downstream-gateway-192-168-137-1",
++    "peer_node_id": "downstream-gateway-31010900002000000002",
+     "target_url": "",
+     "methods": [
+       "GET",
+@@ -14,7 +14,7 @@
+     "connect_timeout_ms": 3000,
+     "request_timeout_ms": 180000,
+     "response_timeout_ms": 5000,
+-    "description": "上级入口映射；通过 resource_code 对应下级 resources 真源执行",
++    "description": "上级入口映射；监听 :8086，外部经安全边界地址 38.120.3.138:8086 访问，下游执行资源由 resource_code 对应",
+     "updated_at": "2026-03-28T00:00:00Z",
+     "max_request_body_mb": 2,
+     "max_inline_response_body_mb": 8,
+diff -ruN original_stage11/release_configs/upstream/base/resources.json p1_defaultcfg/src/release_configs/upstream/base/resources.json
+--- original_stage11/release_configs/upstream/base/resources.json	2026-03-28 11:28:10.000000000 +0000
++++ p1_defaultcfg/src/release_configs/upstream/base/resources.json	2026-03-28 12:10:22.327360589 +0000
+@@ -4,7 +4,7 @@
+     "resource_code": "lab.http.001",
+     "name": "Lab HTTP Resource",
+     "enabled": true,
+-    "description": "上级仅保留资源标识，不落真实 target",
++    "description": "上级仅保留资源标识；代理映射对外发布地址 38.120.3.138:8086",
+     "updated_at": "2026-03-28T00:00:00Z"
+   }
+ ]
+diff -ruN original_stage11/release_configs/upstream/base/topology.json p1_defaultcfg/src/release_configs/upstream/base/topology.json
+--- original_stage11/release_configs/upstream/base/topology.json	2026-03-28 11:28:10.000000000 +0000
++++ p1_defaultcfg/src/release_configs/upstream/base/topology.json	2026-03-28 12:10:22.325756894 +0000
+@@ -1,42 +1,42 @@
+ {
+-  "local_node_id": "upstream-gateway-192-168-137-43",
++  "local_node_id": "upstream-gateway-31010900002000000001",
+   "nodes": [
+     {
+-      "id": "upstream-gateway-192-168-137-43",
++      "id": "upstream-gateway-31010900002000000001",
+       "name": "Upstream Gateway",
+       "role": "local",
+       "enabled": true,
+-      "device_id": "34020000002000000043",
+-      "sip_ip": "192.168.137.43",
++      "device_id": "31010900002000000001",
++      "sip_ip": "38.120.2.92",
+       "sip_port": 5060,
+-      "media_ip": "192.168.137.43",
++      "media_ip": "38.120.2.92",
+       "media_port_start": 20000,
+       "media_port_end": 20999,
+       "http_bind_ip": "0.0.0.0",
+-      "http_port_start": 18080,
+-      "http_port_end": 18080,
++      "http_port_start": 8000,
++      "http_port_end": 9000,
+       "transport": "udp",
+       "network_mode": "upstream",
+-      "register_auth_realm": "34020000002000000043",
+-      "description": "上级入口节点"
++      "register_auth_realm": "31010900002000000001",
++      "description": "上级域本地节点；对外 SIP=38.120.2.92:5060，代理映射发布地址=38.120.3.138:8086"
+     },
+     {
+-      "id": "downstream-gateway-192-168-137-1",
++      "id": "downstream-gateway-31010900002000000002",
+       "name": "Downstream Gateway",
+       "role": "peer",
+       "enabled": true,
+-      "device_id": "34020000002000000001",
+-      "sip_ip": "192.168.137.1",
++      "device_id": "31010900002000000002",
++      "sip_ip": "38.120.3.138",
+       "sip_port": 5060,
+-      "media_ip": "192.168.137.1",
+-      "media_port_start": 21000,
+-      "media_port_end": 21999,
++      "media_ip": "38.120.3.138",
++      "media_port_start": 20000,
++      "media_port_end": 20999,
+       "transport": "udp",
+       "network_mode": "downstream",
+-      "register_auth_username": "34020000002000000001",
++      "register_auth_username": "31010900002000000002",
+       "register_auth_password": "downstream-register-pass",
+-      "register_auth_realm": "34020000002000000043",
+-      "description": "对端下级节点，要求 REGISTER Digest"
++      "register_auth_realm": "31010900002000000001",
++      "description": "下级域安全边界节点"
+     }
+   ]
+ }
+diff -ruN original_stage11/release_configs/upstream/bootstrap.json p1_defaultcfg/src/release_configs/upstream/bootstrap.json
+--- original_stage11/release_configs/upstream/bootstrap.json	2026-03-28 11:28:10.000000000 +0000
++++ p1_defaultcfg/src/release_configs/upstream/bootstrap.json	2026-03-28 12:12:48.519855287 +0000
+@@ -21,12 +21,12 @@
+     "base_proxy_mappings": "base/proxy_mappings.json"
+   },
+   "transport": {
+-    "auth_token": "",
++    "auth_token": "field-boundary-token-20260328",
+     "max_packet_mb": 8,
+     "channel": {
+       "network": "udp",
+-      "listen_address": "192.168.137.43:5060",
+-      "remote_address": "192.168.137.1:5060",
++      "listen_address": "38.120.2.92:5060",
++      "remote_address": "38.120.3.138:5060",
+       "pace_interval_ms": 2,
+       "arq_window_size": 4096,
+       "max_inflight_mb": 64,
+diff -ruN original_stage11/transport/budget/manager.go p1_defaultcfg/src/transport/budget/manager.go
+--- original_stage11/transport/budget/manager.go	2026-03-28 11:28:10.000000000 +0000
++++ p1_defaultcfg/src/transport/budget/manager.go	2026-03-28 11:46:56.000000000 +0000
+@@ -1,6 +1,7 @@
+ package budget
+ 
+ import (
++	"context"
+ 	"fmt"
+ 	"sort"
+ 	"strings"
+@@ -24,6 +25,14 @@
+ 	Segments            int
+ 	Owner               string
+ }
++
++type WindowSpec struct {
++	Category   Category
++	DeviceID   string
++	TransferID string
++	Bytes      int64
++}
++
+ type Reservation struct {
+ 	ID        string    `json:"id"`
+ 	Category  Category  `json:"category"`
+@@ -34,32 +43,53 @@
+ 	Owner     string    `json:"owner,omitempty"`
+ 	CreatedAt time.Time `json:"created_at"`
+ }
++
+ type Snapshot struct {
+-	DownloadTotalBitrateBPS      int64         `json:"download_total_bitrate_bps"`
+-	DownloadSingleBitrateBPS     int64         `json:"download_single_bitrate_bps"`
+-	DownloadMaxParallelPerDevice int           `json:"download_max_parallel_per_device"`
+-	DownloadMaxSegmentParallel   int           `json:"download_max_segment_parallel"`
+-	PlaybackTotalBitrateBPS      int64         `json:"playback_total_bitrate_bps"`
+-	PlaybackSingleBitrateBPS     int64         `json:"playback_single_bitrate_bps"`
+-	PlaybackMaxParallelPerDevice int           `json:"playback_max_parallel_per_device"`
+-	ActiveDownloadBitrateBPS     int64         `json:"active_download_bitrate_bps"`
+-	ActivePlaybackBitrateBPS     int64         `json:"active_playback_bitrate_bps"`
+-	ActivePlaybackCount          int           `json:"active_playback_count"`
+-	DownloadReservations         []Reservation `json:"download_reservations"`
+-	PlaybackReservations         []Reservation `json:"playback_reservations"`
++	DownloadTotalBitrateBPS         int64         `json:"download_total_bitrate_bps"`
++	DownloadSingleBitrateBPS        int64         `json:"download_single_bitrate_bps"`
++	DownloadMaxParallelPerDevice    int           `json:"download_max_parallel_per_device"`
++	DownloadMaxSegmentParallel      int           `json:"download_max_segment_parallel"`
++	DownloadPerTransferWindowBytes  int64         `json:"download_per_transfer_window_bytes"`
++	DownloadPerDeviceWindowBytes    int64         `json:"download_per_device_window_bytes"`
++	DownloadRateShapeBPS            int64         `json:"download_rate_shape_bps"`
++	PlaybackTotalBitrateBPS         int64         `json:"playback_total_bitrate_bps"`
++	PlaybackSingleBitrateBPS        int64         `json:"playback_single_bitrate_bps"`
++	PlaybackMaxParallelPerDevice    int           `json:"playback_max_parallel_per_device"`
++	PlaybackPerTransferWindowBytes  int64         `json:"playback_per_transfer_window_bytes"`
++	PlaybackPerDeviceWindowBytes    int64         `json:"playback_per_device_window_bytes"`
++	PlaybackRateShapeBPS            int64         `json:"playback_rate_shape_bps"`
++	ActiveDownloadBitrateBPS        int64         `json:"active_download_bitrate_bps"`
++	ActivePlaybackBitrateBPS        int64         `json:"active_playback_bitrate_bps"`
++	ActivePlaybackCount             int           `json:"active_playback_count"`
++	ActiveDownloadWindowBytes       int64         `json:"active_download_window_bytes"`
++	ActivePlaybackWindowBytes       int64         `json:"active_playback_window_bytes"`
++	ActiveDownloadDeviceWindowBytes int64         `json:"active_download_device_window_bytes"`
++	ActivePlaybackDeviceWindowBytes int64         `json:"active_playback_device_window_bytes"`
++	DownloadReservations            []Reservation `json:"download_reservations"`
++	PlaybackReservations            []Reservation `json:"playback_reservations"`
+ }
++
+ type Manager struct {
+-	mu           sync.Mutex
+-	limits       domain.Transport
+-	nextID       uint64
+-	reservations map[string]Reservation
++	mu                sync.Mutex
++	limits            domain.Transport
++	nextID            uint64
++	reservations      map[string]Reservation
++	transferInflight  map[string]int64
++	deviceInflight    map[string]int64
++	categoryNextAllow map[Category]time.Time
+ }
+ 
+ func NewManager(limits domain.Transport) *Manager {
+-	m := &Manager{reservations: map[string]Reservation{}}
++	m := &Manager{
++		reservations:      map[string]Reservation{},
++		transferInflight:  map[string]int64{},
++		deviceInflight:    map[string]int64{},
++		categoryNextAllow: map[Category]time.Time{},
++	}
+ 	m.UpdateLimits(limits)
+ 	return m
+ }
++
+ func (m *Manager) UpdateLimits(limits domain.Transport) {
+ 	if m == nil {
+ 		return
+@@ -68,6 +98,7 @@
+ 	defer m.mu.Unlock()
+ 	m.limits = normalizeLimits(limits)
+ }
++
+ func (m *Manager) Acquire(spec ReservationSpec) (func(), error) {
+ 	if m == nil {
+ 		return func() {}, nil
+@@ -92,6 +123,7 @@
+ 		delete(m.reservations, id)
+ 	}, nil
+ }
++
+ func (m *Manager) Snapshot() Snapshot {
+ 	if m == nil {
+ 		return Snapshot{}
+@@ -100,6 +132,104 @@
+ 	defer m.mu.Unlock()
+ 	return m.snapshotLocked()
+ }
++
++func (m *Manager) TransferWindowBytes(category Category) int64 {
++	if m == nil {
++		return 0
++	}
++	m.mu.Lock()
++	defer m.mu.Unlock()
++	return m.transferWindowLimitLocked(category)
++}
++
++func (m *Manager) DeviceWindowBytes(category Category) int64 {
++	if m == nil {
++		return 0
++	}
++	m.mu.Lock()
++	defer m.mu.Unlock()
++	return m.deviceWindowLimitLocked(category)
++}
++
++func (m *Manager) ShapeTransfer(ctx context.Context, category Category, bytes int64) error {
++	if m == nil || bytes <= 0 {
++		return nil
++	}
++	m.mu.Lock()
++	rate := m.categoryRateLimitLocked(category)
++	if rate <= 0 {
++		m.mu.Unlock()
++		return nil
++	}
++	now := time.Now().UTC()
++	next := m.categoryNextAllow[category]
++	if next.Before(now) {
++		next = now
++	}
++	delay := bitrateDuration(bytes, rate)
++	m.categoryNextAllow[category] = next.Add(delay)
++	m.mu.Unlock()
++	if wait := time.Until(next); wait > 0 {
++		timer := time.NewTimer(wait)
++		defer timer.Stop()
++		select {
++		case <-ctx.Done():
++			return ctx.Err()
++		case <-timer.C:
++		}
++	}
++	return nil
++}
++
++func (m *Manager) ReserveTransferWindow(ctx context.Context, spec WindowSpec) (func(), error) {
++	if m == nil {
++		return func() {}, nil
++	}
++	spec = normalizeWindowSpec(spec)
++	if spec.Bytes <= 0 {
++		return func() {}, nil
++	}
++	for {
++		m.mu.Lock()
++		if err := m.validateWindowLocked(spec); err != nil {
++			m.mu.Unlock()
++			return nil, err
++		}
++		if m.canReserveWindowLocked(spec) {
++			transferKey := transferWindowKey(spec)
++			deviceKey := deviceWindowKey(spec.Category, spec.DeviceID)
++			m.transferInflight[transferKey] += spec.Bytes
++			m.deviceInflight[deviceKey] += spec.Bytes
++			m.mu.Unlock()
++			released := false
++			return func() {
++				m.mu.Lock()
++				defer m.mu.Unlock()
++				if released {
++					return
++				}
++				released = true
++				m.transferInflight[transferKey] -= spec.Bytes
++				if m.transferInflight[transferKey] <= 0 {
++					delete(m.transferInflight, transferKey)
++				}
++				m.deviceInflight[deviceKey] -= spec.Bytes
++				if m.deviceInflight[deviceKey] <= 0 {
++					delete(m.deviceInflight, deviceKey)
++				}
++			}, nil
++		}
++		m.mu.Unlock()
++		timer := time.NewTimer(5 * time.Millisecond)
++		select {
++		case <-ctx.Done():
++			timer.Stop()
++			return nil, ctx.Err()
++		case <-timer.C:
++		}
++	}
++}
++
+ func (m *Manager) validateLocked(spec ReservationSpec) error {
+ 	switch spec.Category {
+ 	case CategoryDownload:
+@@ -124,6 +254,54 @@
+ 	}
+ 	return nil
+ }
++
++func (m *Manager) validateWindowLocked(spec WindowSpec) error {
++	limit := m.transferWindowLimitLocked(spec.Category)
++	if limit > 0 && spec.Bytes > limit {
++		return fmt.Errorf("transfer window exceeded for category=%s bytes=%d limit=%d", spec.Category, spec.Bytes, limit)
++	}
++	return nil
++}
++
++func (m *Manager) canReserveWindowLocked(spec WindowSpec) bool {
++	transferLimit := m.transferWindowLimitLocked(spec.Category)
++	if transferLimit > 0 && m.transferInflight[transferWindowKey(spec)]+spec.Bytes > transferLimit {
++		return false
++	}
++	deviceLimit := m.deviceWindowLimitLocked(spec.Category)
++	if deviceLimit > 0 && m.deviceInflight[deviceWindowKey(spec.Category, spec.DeviceID)]+spec.Bytes > deviceLimit {
++		return false
++	}
++	return true
++}
++
++func (m *Manager) transferWindowLimitLocked(category Category) int64 {
++	switch category {
++	case CategoryPlayback:
++		return m.limits.PlaybackPerTransferWindowBytes
++	default:
++		return m.limits.DownloadPerTransferWindowBytes
++	}
++}
++
++func (m *Manager) deviceWindowLimitLocked(category Category) int64 {
++	switch category {
++	case CategoryPlayback:
++		return m.limits.PlaybackPerDeviceWindowBytes
++	default:
++		return m.limits.DownloadPerDeviceWindowBytes
++	}
++}
++
++func (m *Manager) categoryRateLimitLocked(category Category) int64 {
++	switch category {
++	case CategoryPlayback:
++		return m.limits.PlaybackRateShapeBPS
++	default:
++		return m.limits.DownloadRateShapeBPS
++	}
++}
++
+ func (m *Manager) totalBitrateLocked(category Category) int64 {
+ 	var total int64
+ 	for _, item := range m.reservations {
+@@ -133,6 +311,7 @@
+ 	}
+ 	return total
+ }
++
+ func (m *Manager) deviceCountLocked(category Category, deviceID string) int {
+ 	count := 0
+ 	for _, item := range m.reservations {
+@@ -142,8 +321,25 @@
+ 	}
+ 	return count
+ }
++
+ func (m *Manager) snapshotLocked() Snapshot {
+-	s := Snapshot{DownloadTotalBitrateBPS: m.limits.DownloadTotalBitrateBPS, DownloadSingleBitrateBPS: m.limits.DownloadSingleBitrateBPS, DownloadMaxParallelPerDevice: m.limits.DownloadMaxParallelPerDevice, DownloadMaxSegmentParallel: m.limits.DownloadMaxSegmentParallel, PlaybackTotalBitrateBPS: m.limits.PlaybackTotalBitrateBPS, PlaybackSingleBitrateBPS: m.limits.PlaybackSingleBitrateBPS, PlaybackMaxParallelPerDevice: m.limits.PlaybackMaxParallelPerDevice, DownloadReservations: make([]Reservation, 0, len(m.reservations)), PlaybackReservations: make([]Reservation, 0, len(m.reservations))}
++	s := Snapshot{
++		DownloadTotalBitrateBPS:        m.limits.DownloadTotalBitrateBPS,
++		DownloadSingleBitrateBPS:       m.limits.DownloadSingleBitrateBPS,
++		DownloadMaxParallelPerDevice:   m.limits.DownloadMaxParallelPerDevice,
++		DownloadMaxSegmentParallel:     m.limits.DownloadMaxSegmentParallel,
++		DownloadPerTransferWindowBytes: m.limits.DownloadPerTransferWindowBytes,
++		DownloadPerDeviceWindowBytes:   m.limits.DownloadPerDeviceWindowBytes,
++		DownloadRateShapeBPS:           m.limits.DownloadRateShapeBPS,
++		PlaybackTotalBitrateBPS:        m.limits.PlaybackTotalBitrateBPS,
++		PlaybackSingleBitrateBPS:       m.limits.PlaybackSingleBitrateBPS,
++		PlaybackMaxParallelPerDevice:   m.limits.PlaybackMaxParallelPerDevice,
++		PlaybackPerTransferWindowBytes: m.limits.PlaybackPerTransferWindowBytes,
++		PlaybackPerDeviceWindowBytes:   m.limits.PlaybackPerDeviceWindowBytes,
++		PlaybackRateShapeBPS:           m.limits.PlaybackRateShapeBPS,
++		DownloadReservations:           make([]Reservation, 0, len(m.reservations)),
++		PlaybackReservations:           make([]Reservation, 0, len(m.reservations)),
++	}
+ 	for _, item := range m.reservations {
+ 		switch item.Category {
+ 		case CategoryDownload:
+@@ -155,10 +351,25 @@
+ 			s.PlaybackReservations = append(s.PlaybackReservations, item)
+ 		}
+ 	}
++	for key, bytes := range m.deviceInflight {
++		if strings.HasPrefix(key, string(CategoryPlayback)+":") {
++			s.ActivePlaybackDeviceWindowBytes += bytes
++		} else {
++			s.ActiveDownloadDeviceWindowBytes += bytes
++		}
++	}
++	for key, bytes := range m.transferInflight {
++		if strings.HasPrefix(key, string(CategoryPlayback)+":") {
++			s.ActivePlaybackWindowBytes += bytes
++		} else {
++			s.ActiveDownloadWindowBytes += bytes
++		}
++	}
+ 	sort.Slice(s.DownloadReservations, func(i, j int) bool { return s.DownloadReservations[i].ID < s.DownloadReservations[j].ID })
+ 	sort.Slice(s.PlaybackReservations, func(i, j int) bool { return s.PlaybackReservations[i].ID < s.PlaybackReservations[j].ID })
+ 	return s
+ }
++
+ func normalizeLimits(limits domain.Transport) domain.Transport {
+ 	if limits.DownloadSingleBitrateBPS <= 0 {
+ 		limits.DownloadSingleBitrateBPS = 8 * 1024 * 1024
+@@ -175,8 +386,27 @@
+ 	if limits.PlaybackMaxParallelPerDevice <= 0 {
+ 		limits.PlaybackMaxParallelPerDevice = 2
+ 	}
++	if limits.DownloadPerTransferWindowBytes <= 0 {
++		limits.DownloadPerTransferWindowBytes = 128 * 1024
++	}
++	if limits.DownloadPerDeviceWindowBytes <= 0 {
++		limits.DownloadPerDeviceWindowBytes = int64(limits.DownloadMaxParallelPerDevice) * limits.DownloadPerTransferWindowBytes
++	}
++	if limits.PlaybackPerTransferWindowBytes <= 0 {
++		limits.PlaybackPerTransferWindowBytes = 96 * 1024
++	}
++	if limits.PlaybackPerDeviceWindowBytes <= 0 {
++		limits.PlaybackPerDeviceWindowBytes = int64(limits.PlaybackMaxParallelPerDevice) * limits.PlaybackPerTransferWindowBytes
++	}
++	if limits.DownloadRateShapeBPS <= 0 {
++		limits.DownloadRateShapeBPS = limits.DownloadTotalBitrateBPS
++	}
++	if limits.PlaybackRateShapeBPS <= 0 {
++		limits.PlaybackRateShapeBPS = limits.PlaybackTotalBitrateBPS
++	}
+ 	return limits
+ }
++
+ func normalizeSpec(spec ReservationSpec, limits domain.Transport) ReservationSpec {
+ 	spec.DeviceID = strings.TrimSpace(spec.DeviceID)
+ 	spec.MappingID = strings.TrimSpace(spec.MappingID)
+@@ -192,3 +422,31 @@
+ 	}
+ 	return spec
+ }
++
++func normalizeWindowSpec(spec WindowSpec) WindowSpec {
++	spec.DeviceID = strings.TrimSpace(spec.DeviceID)
++	spec.TransferID = strings.TrimSpace(spec.TransferID)
++	if spec.Bytes < 0 {
++		spec.Bytes = 0
++	}
++	return spec
++}
++
++func transferWindowKey(spec WindowSpec) string {
++	return fmt.Sprintf("%s:%s", spec.Category, spec.TransferID)
++}
++
++func deviceWindowKey(category Category, deviceID string) string {
++	return fmt.Sprintf("%s:%s", category, strings.TrimSpace(deviceID))
++}
++
++func bitrateDuration(bytes int64, bitrateBPS int64) time.Duration {
++	if bytes <= 0 || bitrateBPS <= 0 {
++		return 0
++	}
++	nanos := (bytes * 8 * int64(time.Second)) / bitrateBPS
++	if nanos <= 0 {
++		return time.Millisecond
++	}
++	return time.Duration(nanos)
++}
+diff -ruN original_stage11/transport/budget/manager_test.go p1_defaultcfg/src/transport/budget/manager_test.go
+--- original_stage11/transport/budget/manager_test.go	2026-03-28 11:28:10.000000000 +0000
++++ p1_defaultcfg/src/transport/budget/manager_test.go	2026-03-28 12:02:53.000000000 +0000
+@@ -1,7 +1,10 @@
+ package budget
+ 
+ import (
++	"context"
++	"errors"
+ 	"testing"
++	"time"
+ 
+ 	"httpoversip/gateway/domain"
+ )
+@@ -33,3 +36,70 @@
+ 		t.Fatalf("expected mapping id to round-trip, got %q", snapshot.DownloadReservations[0].MappingID)
+ 	}
+ }
++
++func TestManagerReserveTransferWindowEnforcesTransferAndDeviceLimits(t *testing.T) {
++	manager := NewManager(domain.Transport{
++		DownloadTotalBitrateBPS:        100,
++		DownloadSingleBitrateBPS:       10,
++		DownloadMaxParallelPerDevice:   4,
++		DownloadMaxSegmentParallel:     4,
++		DownloadPerTransferWindowBytes: 64,
++		DownloadPerDeviceWindowBytes:   96,
++	})
++
++	releaseTransfer, err := manager.ReserveTransferWindow(context.Background(), WindowSpec{Category: CategoryDownload, DeviceID: "d1", TransferID: "t1", Bytes: 64})
++	if err != nil {
++		t.Fatalf("first reserve failed: %v", err)
++	}
++	defer releaseTransfer()
++
++	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
++	defer cancel()
++	if _, err := manager.ReserveTransferWindow(ctx, WindowSpec{Category: CategoryDownload, DeviceID: "d1", TransferID: "t1", Bytes: 1}); !errors.Is(err, context.DeadlineExceeded) {
++		t.Fatalf("same transfer should block on per-transfer window, got %v", err)
++	}
++
++	releaseDevice, err := manager.ReserveTransferWindow(context.Background(), WindowSpec{Category: CategoryDownload, DeviceID: "d1", TransferID: "t2", Bytes: 32})
++	if err != nil {
++		t.Fatalf("second transfer reserve failed: %v", err)
++	}
++	defer releaseDevice()
++
++	ctx2, cancel2 := context.WithTimeout(context.Background(), 20*time.Millisecond)
++	defer cancel2()
++	if _, err := manager.ReserveTransferWindow(ctx2, WindowSpec{Category: CategoryDownload, DeviceID: "d1", TransferID: "t3", Bytes: 1}); !errors.Is(err, context.DeadlineExceeded) {
++		t.Fatalf("device window should block additional reserve, got %v", err)
++	}
++
++	snapshot := manager.Snapshot()
++	if got, want := snapshot.ActiveDownloadWindowBytes, int64(96); got != want {
++		t.Fatalf("ActiveDownloadWindowBytes = %d, want %d", got, want)
++	}
++	if got, want := snapshot.ActiveDownloadDeviceWindowBytes, int64(96); got != want {
++		t.Fatalf("ActiveDownloadDeviceWindowBytes = %d, want %d", got, want)
++	}
++	if got, want := snapshot.DownloadPerTransferWindowBytes, int64(64); got != want {
++		t.Fatalf("DownloadPerTransferWindowBytes = %d, want %d", got, want)
++	}
++	if got, want := snapshot.DownloadPerDeviceWindowBytes, int64(96); got != want {
++		t.Fatalf("DownloadPerDeviceWindowBytes = %d, want %d", got, want)
++	}
++
++	releaseDevice()
++	releaseTransfer()
++	if _, err := manager.ReserveTransferWindow(context.Background(), WindowSpec{Category: CategoryDownload, DeviceID: "d1", TransferID: "t3", Bytes: 32}); err != nil {
++		t.Fatalf("reserve should recover after release: %v", err)
++	}
++}
++
++func TestManagerShapeTransferHonorsContextCancellation(t *testing.T) {
++	manager := NewManager(domain.Transport{DownloadRateShapeBPS: 8})
++	if err := manager.ShapeTransfer(context.Background(), CategoryDownload, 16); err != nil {
++		t.Fatalf("first ShapeTransfer() error = %v", err)
++	}
++	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
++	defer cancel()
++	if err := manager.ShapeTransfer(ctx, CategoryDownload, 16); !errors.Is(err, context.DeadlineExceeded) {
++		t.Fatalf("second ShapeTransfer() error = %v, want deadline exceeded", err)
++	}
++}
+diff -ruN original_stage11/transport/proxy/executor.go p1_defaultcfg/src/transport/proxy/executor.go
+--- original_stage11/transport/proxy/executor.go	2026-03-28 11:28:10.000000000 +0000
++++ p1_defaultcfg/src/transport/proxy/executor.go	2026-03-28 11:50:35.000000000 +0000
+@@ -72,7 +72,7 @@
+ 			return nil, err
+ 		}
+ 		e.applyRequestOptions(request, prepared)
+-		response, err := e.client.Do(request)
++		response, err := e.clientForPrepared(prepared).Do(request)
+ 		if err == nil {
+ 			e.onSuccess(targetKey)
+ 			e.logger.Info("proxy execute succeeded", "mapping_id", prepared.MappingID, "method", prepared.Method, "target", prepared.TargetURL.String(), "attempt", attempt, "status", response.StatusCode)
+@@ -92,6 +92,31 @@
+ 	return nil, fmt.Errorf("execute proxy request: %w", lastErr)
+ }
+ 
++func (e *HTTPExecutor) clientForPrepared(prepared *PreparedRequest) *http.Client {
++	if e == nil || e.client == nil || prepared == nil {
++		return e.client
++	}
++	baseTransport, _ := e.client.Transport.(*http.Transport)
++	if baseTransport == nil {
++		return e.client
++	}
++	if (prepared.ConnectTimeout <= 0 || prepared.ConnectTimeout == e.options.DefaultConnectTimeout) && (prepared.ResponseHeaderTimeout <= 0 || prepared.ResponseHeaderTimeout == e.options.DefaultResponseHeaderWait) {
++		return e.client
++	}
++	clonedTransport := baseTransport.Clone()
++	connectTimeout := prepared.ConnectTimeout
++	if connectTimeout <= 0 {
++		connectTimeout = e.options.DefaultConnectTimeout
++	}
++	clonedTransport.DialContext = (&net.Dialer{Timeout: connectTimeout}).DialContext
++	if prepared.ResponseHeaderTimeout > 0 {
++		clonedTransport.ResponseHeaderTimeout = prepared.ResponseHeaderTimeout
++	}
++	cloned := *e.client
++	cloned.Transport = clonedTransport
++	return &cloned
++}
++
+ func (e *HTTPExecutor) resolveAttempts(prepared *PreparedRequest) int {
+ 	attempts := e.options.RetryMaxAttempts
+ 	if prepared.RetryAttempts > attempts {
+diff -ruN original_stage11/transport/proxy/origin_transfer_runtime.go p1_defaultcfg/src/transport/proxy/origin_transfer_runtime.go
+--- original_stage11/transport/proxy/origin_transfer_runtime.go	2026-03-28 11:28:10.000000000 +0000
++++ p1_defaultcfg/src/transport/proxy/origin_transfer_runtime.go	2026-03-28 11:56:02.000000000 +0000
+@@ -118,32 +118,15 @@
+ 
+ func buildOriginTransferOpenResponse(requestID, mappingID, sessionID string, session *originTransferSession) *http.Response {
+ 	headers := make(http.Header)
+-	headers.Set(transferProtocolVersionHeader, "v1")
+ 	headers.Set(transferSessionIDHeader, strings.TrimSpace(sessionID))
+ 	headers.Set(transferTotalLengthHeader, strconv.FormatInt(session.TotalLength, 10))
+-	headers.Set("Accept-Ranges", "bytes")
+-	if session != nil {
+-		if strings.TrimSpace(session.ContentType) != "" {
+-			headers.Set("Content-Type", strings.TrimSpace(session.ContentType))
+-		}
+-		if strings.TrimSpace(session.ETag) != "" {
+-			headers.Set("ETag", strings.TrimSpace(session.ETag))
+-		}
+-		if strings.TrimSpace(session.LastModified) != "" {
+-			headers.Set("Last-Modified", strings.TrimSpace(session.LastModified))
+-		}
+-	}
+ 	payload := []byte(fmt.Sprintf(`{"request_id":%q,"mapping_id":%q,"transfer_session_id":%q,"total_length":%d}`+"\n", requestID, mappingID, sessionID, session.TotalLength))
+-	headers.Set("Content-Type", "application/json")
+-	headers.Set("Content-Length", strconv.Itoa(len(payload)))
+ 	return &http.Response{StatusCode: http.StatusOK, Status: "200 OK", Header: headers, Body: io.NopCloser(strings.NewReader(string(payload))), ContentLength: int64(len(payload))}
+ }
+ 
+ func buildOriginTransferCloseResponse() *http.Response {
+ 	payload := []byte("{}\n")
+ 	headers := make(http.Header)
+-	headers.Set("Content-Type", "application/json")
+-	headers.Set("Content-Length", strconv.Itoa(len(payload)))
+ 	return &http.Response{StatusCode: http.StatusOK, Status: "200 OK", Header: headers, Body: io.NopCloser(strings.NewReader(string(payload))), ContentLength: int64(len(payload))}
+ }
+ 
+diff -ruN original_stage11/transport/proxy/range_stream.go p1_defaultcfg/src/transport/proxy/range_stream.go
+--- original_stage11/transport/proxy/range_stream.go	2026-03-28 11:28:10.000000000 +0000
++++ p1_defaultcfg/src/transport/proxy/range_stream.go	2026-03-28 11:50:05.000000000 +0000
+@@ -7,6 +7,7 @@
+ 	"net/http"
+ 	"strconv"
+ 	"strings"
++	"time"
+ )
+ 
+ type byteRange struct{ start, end int64 }
+@@ -40,13 +41,16 @@
+ }
+ 
+ func (s *Service) executeLargeObjectRangeStream(ctx context.Context, prepared *PreparedRequest) (*http.Response, error) {
+-	remote, err := s.openRemoteTransferSession(ctx, prepared)
++	streamCtx, cancel := context.WithCancel(ctx)
++	remote, err := s.openRemoteTransferSession(streamCtx, prepared)
+ 	if err != nil {
++		cancel()
+ 		return nil, err
+ 	}
+ 	rng, partial, err := parseRequestedRange(prepared.Headers.Get("Range"), remote.TotalLength)
+ 	if err != nil {
+-		_ = s.closeRemoteTransferSession(ctx, prepared, remote.ID)
++		s.closeRemoteTransferSessionBestEffort(prepared, remote.ID)
++		cancel()
+ 		return invalidRangeResponse(objectProbe{totalLength: remote.TotalLength}, err.Error()), nil
+ 	}
+ 	if partial && !shouldHonorIfRange(prepared.Headers.Get("If-Range"), remote.Headers) {
+@@ -68,32 +72,45 @@
+ 		statusCode = http.StatusPartialContent
+ 		headers.Set("Content-Range", fmt.Sprintf("bytes %d-%d/%d", rng.start, rng.end, remote.TotalLength))
+ 	}
++	windowBytes := s.resolveTransferWindowBytes(prepared)
++	deviceWindowBytes := s.resolveDeviceWindowBytes(prepared)
+ 	session := TransferSession{
+-		ID:             transferID,
+-		MappingID:      strings.TrimSpace(prepared.MappingID),
+-		DeviceID:       strings.TrimSpace(prepared.Mapping.DeviceID),
+-		Category:       transferCategoryFromPrepared(prepared),
+-		Method:         strings.TrimSpace(prepared.Method),
+-		RangeStart:     rng.start,
+-		RangeEnd:       rng.end,
+-		TotalLength:    remote.TotalLength,
+-		ChunkSizeBytes: normalizedRangeFetchChunkSize(s.options.RangeFetchChunkBytes),
++		ID:                transferID,
++		MappingID:         strings.TrimSpace(prepared.MappingID),
++		DeviceID:          strings.TrimSpace(prepared.Mapping.DeviceID),
++		Category:          transferCategoryFromPrepared(prepared),
++		Method:            strings.TrimSpace(prepared.Method),
++		RangeStart:        rng.start,
++		RangeEnd:          rng.end,
++		TotalLength:       remote.TotalLength,
++		ChunkSizeBytes:    minPositiveInt64(normalizedRangeFetchChunkSize(s.options.RangeFetchChunkBytes), windowBytes),
++		WindowBytes:       windowBytes,
++		DeviceWindowBytes: deviceWindowBytes,
+ 	}
+ 	if s.transfers != nil {
+-		session.ID = s.transfers.begin(session)
++		session.ID = s.transfers.begin(session, cancel)
++		s.transfers.updateWindows(session.ID, windowBytes, deviceWindowBytes)
++		s.transfers.observeRange(session.ID, partial, partial && rng.start > 0)
+ 		headers.Set(DownloadTransferIDHeader, session.ID)
+ 	}
+ 	pr, pw := io.Pipe()
+ 	streamID := headers.Get(DownloadTransferIDHeader)
+ 	go func() {
+-		err := s.streamRemoteTransferChunks(ctx, pw, prepared, remote, rng, streamID)
+-		_ = s.closeRemoteTransferSession(ctx, prepared, remote.ID)
++		err := s.streamRemoteTransferChunks(streamCtx, pw, prepared, remote, rng, streamID)
++		s.closeRemoteTransferSessionBestEffort(prepared, remote.ID)
+ 		_ = pw.CloseWithError(err)
+ 		if s.transfers != nil {
+ 			s.transfers.finish(streamID, err)
+ 		}
+ 	}()
+-	return &http.Response{StatusCode: statusCode, Status: fmt.Sprintf("%d %s", statusCode, http.StatusText(statusCode)), Header: headers, Body: pr, ContentLength: rng.len()}, nil
++	body := newAbortableReadCloser(pr, func() {
++		if s.transfers != nil {
++			s.transfers.abort(streamID, "client_cancel")
++		} else {
++			cancel()
++		}
++	})
++	return &http.Response{StatusCode: statusCode, Status: fmt.Sprintf("%d %s", statusCode, http.StatusText(statusCode)), Header: headers, Body: body, ContentLength: rng.len()}, nil
+ }
+ 
+ func (s *Service) openRemoteTransferSession(ctx context.Context, prepared *PreparedRequest) (remoteTransferSession, error) {
+@@ -119,25 +136,54 @@
+ }
+ 
+ func (s *Service) streamRemoteTransferChunks(ctx context.Context, dst *io.PipeWriter, prepared *PreparedRequest, remote remoteTransferSession, rng byteRange, transferID string) error {
+-	chunkSize := normalizedRangeFetchChunkSize(s.options.RangeFetchChunkBytes)
++	chunkSize := minPositiveInt64(normalizedRangeFetchChunkSize(s.options.RangeFetchChunkBytes), s.resolveTransferWindowBytes(prepared))
++	if chunkSize <= 0 {
++		chunkSize = normalizedRangeFetchChunkSize(s.options.RangeFetchChunkBytes)
++	}
++	ackOffset := rng.start
++	category := classifyBudgetCategory(prepared)
+ 	for start := rng.start; start <= rng.end; start += chunkSize {
+ 		end := start + chunkSize - 1
+ 		if end > rng.end {
+ 			end = rng.end
+ 		}
+-		resp, err := executePreparedTransferControl(ctx, s, prepared, buildTransferChunkControl(prepared, remote.ID, byteRange{start: start, end: end}))
++		length := end - start + 1
++		if err := s.shapeTransfer(ctx, category, length); err != nil {
++			return err
++		}
++		releaseWindow, err := s.reserveTransferWindow(ctx, category, strings.TrimSpace(prepared.Mapping.DeviceID), strings.TrimSpace(transferID), length)
+ 		if err != nil {
+ 			return err
+ 		}
++		if s.transfers != nil && transferID != "" {
++			s.transfers.reserveBacklog(transferID, length)
++		}
++		chunkStartedAt := time.Now().UTC()
++		resp, err := executePreparedTransferControl(ctx, s, prepared, buildTransferChunkControl(prepared, remote.ID, byteRange{start: start, end: end}, ackOffset, chunkSize))
++		if err != nil {
++			releaseWindow()
++			if s.transfers != nil && transferID != "" {
++				s.transfers.releaseBacklog(transferID, length)
++			}
++			return err
++		}
+ 		func() {
+ 			defer resp.Body.Close()
+ 			var copied int64
+ 			copied, err = io.Copy(dst, resp.Body)
+-			if s.transfers != nil && transferID != "" && copied > 0 {
+-				s.transfers.observeBytes(transferID, copied)
+-				s.transfers.observeChunk(transferID)
++			if copied > 0 {
++				if s.transfers != nil && transferID != "" {
++					s.transfers.observeFirstByte(transferID)
++					s.transfers.observeBytes(transferID, copied)
++					s.transfers.observeChunk(transferID, time.Since(chunkStartedAt))
++				}
++				ackOffset += copied
+ 			}
+ 		}()
++		releaseWindow()
++		if s.transfers != nil && transferID != "" {
++			s.transfers.releaseBacklog(transferID, length)
++		}
+ 		if err != nil {
+ 			return err
+ 		}
+diff -ruN original_stage11/transport/proxy/service.go p1_defaultcfg/src/transport/proxy/service.go
+--- original_stage11/transport/proxy/service.go	2026-03-28 11:32:34.000000000 +0000
++++ p1_defaultcfg/src/transport/proxy/service.go	2026-03-28 11:50:18.000000000 +0000
+@@ -149,7 +149,9 @@
+ 			_ = prepared.CleanupBody()
+ 			return nil, err
+ 		}
+-		response, err := s.tunnelExecutor.ExecuteIntent(ctx, prepared)
++		execCtx, cancel := bindPreparedContext(ctx, prepared)
++		defer cancel()
++		response, err := s.tunnelExecutor.ExecuteIntent(execCtx, prepared)
+ 		if err != nil {
+ 			transport.LogBusinessEvent(s.logger, "reverse_notify_failed", "mapping_id", mapping.MappingID, "device_id", mapping.DeviceID, "method", req.Method, "error", err)
+ 			releaseBudget()
+@@ -168,13 +170,15 @@
+ 		return nil, err
+ 	}
+ 	var response *http.Response
++	execCtx, cancel := bindPreparedContext(ctx, plan.Prepared)
++	defer cancel()
+ 	if plan.Prepared != nil && plan.Prepared.BodyTempFile != "" && s.tunnelExecutor != nil && s.relay != nil {
+-		response, err = s.executeUploadObjectTransfer(ctx, plan.Prepared)
++		response, err = s.executeUploadObjectTransfer(execCtx, plan.Prepared)
+ 	} else if plan.Plan != nil && s.tunnelExecutor != nil {
+ 		if s.shouldStreamLargeObject(plan.Prepared) {
+-			response, err = s.executeLargeObjectRangeStream(ctx, plan.Prepared)
++			response, err = s.executeLargeObjectRangeStream(execCtx, plan.Prepared)
+ 		} else {
+-			response, err = s.tunnelExecutor.ExecutePlan(ctx, TunnelExecutionPlan{Prepared: plan.Prepared, Plan: plan.Plan})
++			response, err = s.tunnelExecutor.ExecutePlan(execCtx, TunnelExecutionPlan{Prepared: plan.Prepared, Plan: plan.Plan})
+ 		}
+ 	} else {
+ 		if s.executor == nil {
+@@ -182,7 +186,7 @@
+ 			_ = plan.Prepared.CleanupBody()
+ 			return nil, fmt.Errorf("proxy http executor is not configured")
+ 		}
+-		response, err = s.executor.Execute(ctx, plan.Prepared)
++		response, err = s.executor.Execute(execCtx, plan.Prepared)
+ 	}
+ 	if err != nil {
+ 		transport.LogBusinessEvent(s.logger, "forward_failed", "mapping_id", mapping.MappingID, "device_id", mapping.DeviceID, "method", req.Method, "error", err)
+diff -ruN original_stage11/transport/proxy/transfer_protocol.go p1_defaultcfg/src/transport/proxy/transfer_protocol.go
+--- original_stage11/transport/proxy/transfer_protocol.go	2026-03-28 11:28:10.000000000 +0000
++++ p1_defaultcfg/src/transport/proxy/transfer_protocol.go	2026-03-28 11:49:54.000000000 +0000
+@@ -53,11 +53,15 @@
+ func buildTransferOpenControl(prepared *PreparedRequest) gb28181profile.DeviceControl {
+ 	responseMode := preparedResponseControlMode(prepared)
+ 	control := gb28181profile.DeviceControl{CmdType: "DeviceControl", TunnelStage: tunnelStageRequestTransferOpen, RequestID: buildRequestID(prepared) + "-xfer-open", IntentID: strings.TrimSpace(prepared.TraceID), RelatedCode: preparedTunnelRelatedCode(prepared), Method: http.MethodGet, RequestPath: safePath(prepared), RawQuery: safeRawQuery(prepared), ResponseMode: responseMode, Headers: flattenHeaders(prepared.CompactedHeaders)}
+-	control.RequestMetadata = append(control.RequestMetadata, gb28181profile.HeaderKV{Key: transferProtocolVersionHeader, Value: "v1"}, gb28181profile.HeaderKV{Key: transferDirectionHeader, Value: transferDirectionDownload})
++	control.RequestMetadata = append(control.RequestMetadata,
++		gb28181profile.HeaderKV{Key: transferProtocolVersionHeader, Value: "v1"},
++		gb28181profile.HeaderKV{Key: transferDirectionHeader, Value: transferDirectionDownload},
++		gb28181profile.HeaderKV{Key: transferWindowBytesHeader, Value: strconv.FormatInt(normalizedRangeFetchChunkSize(DefaultOptions().RangeFetchChunkBytes), 10)},
++	)
+ 	return control
+ }
+ 
+-func buildTransferChunkControl(prepared *PreparedRequest, sessionID string, rng byteRange) gb28181profile.DeviceControl {
++func buildTransferChunkControl(prepared *PreparedRequest, sessionID string, rng byteRange, ackOffset int64, windowBytes int64) gb28181profile.DeviceControl {
+ 	responseMode := preparedResponseControlMode(prepared)
+ 	control := gb28181profile.DeviceControl{CmdType: "DeviceControl", TunnelStage: tunnelStageRequestTransferChunk, RequestID: fmt.Sprintf("%s-xfer-%d", buildRequestID(prepared), rng.start), IntentID: strings.TrimSpace(prepared.TraceID), RelatedCode: preparedTunnelRelatedCode(prepared), Method: http.MethodGet, ResponseMode: responseMode}
+ 	control.RequestMetadata = append(control.RequestMetadata,
+@@ -66,6 +70,8 @@
+ 		gb28181profile.HeaderKV{Key: transferSessionIDHeader, Value: strings.TrimSpace(sessionID)},
+ 		gb28181profile.HeaderKV{Key: transferOffsetHeader, Value: strconv.FormatInt(rng.start, 10)},
+ 		gb28181profile.HeaderKV{Key: transferLengthHeader, Value: strconv.FormatInt(rng.len(), 10)},
++		gb28181profile.HeaderKV{Key: transferAckOffsetHeader, Value: strconv.FormatInt(ackOffset, 10)},
++		gb28181profile.HeaderKV{Key: transferWindowBytesHeader, Value: strconv.FormatInt(normalizedRangeFetchChunkSize(windowBytes), 10)},
+ 	)
+ 	return control
+ }
+diff -ruN original_stage11/transport/proxy/transfer_runtime_helpers.go p1_defaultcfg/src/transport/proxy/transfer_runtime_helpers.go
+--- original_stage11/transport/proxy/transfer_runtime_helpers.go	1970-01-01 00:00:00.000000000 +0000
++++ p1_defaultcfg/src/transport/proxy/transfer_runtime_helpers.go	2026-03-28 11:49:46.000000000 +0000
+@@ -0,0 +1,106 @@
++package proxy
++
++import (
++	"context"
++	"io"
++	"strings"
++	"sync"
++	"time"
++
++	"httpoversip/transport/budget"
++)
++
++type abortableReadCloser struct {
++	body  io.ReadCloser
++	once  sync.Once
++	onAbr func()
++}
++
++func newAbortableReadCloser(body io.ReadCloser, onAbort func()) io.ReadCloser {
++	if body == nil {
++		return nil
++	}
++	return &abortableReadCloser{body: body, onAbr: onAbort}
++}
++
++func (r *abortableReadCloser) Read(p []byte) (int, error) {
++	if r == nil || r.body == nil {
++		return 0, io.EOF
++	}
++	return r.body.Read(p)
++}
++
++func (r *abortableReadCloser) Close() error {
++	if r == nil || r.body == nil {
++		return nil
++	}
++	r.once.Do(func() {
++		if r.onAbr != nil {
++			r.onAbr()
++		}
++	})
++	return r.body.Close()
++}
++
++func (s *Service) resolveTransferWindowBytes(prepared *PreparedRequest) int64 {
++	window := normalizedRangeFetchChunkSize(s.options.RangeFetchChunkBytes)
++	if s != nil && s.budgets != nil {
++		if configured := s.budgets.TransferWindowBytes(classifyBudgetCategory(prepared)); configured > 0 {
++			window = minPositiveInt64(window, configured)
++		}
++	}
++	return normalizedRangeFetchChunkSize(window)
++}
++
++func (s *Service) resolveDeviceWindowBytes(prepared *PreparedRequest) int64 {
++	if s == nil || s.budgets == nil {
++		return 0
++	}
++	return s.budgets.DeviceWindowBytes(classifyBudgetCategory(prepared))
++}
++
++func (s *Service) shapeTransfer(ctx context.Context, category budget.Category, bytes int64) error {
++	if s == nil || s.budgets == nil {
++		return nil
++	}
++	return s.budgets.ShapeTransfer(ctx, category, bytes)
++}
++
++func (s *Service) reserveTransferWindow(ctx context.Context, category budget.Category, deviceID, transferID string, bytes int64) (func(), error) {
++	if s == nil || s.budgets == nil {
++		return func() {}, nil
++	}
++	return s.budgets.ReserveTransferWindow(ctx, budget.WindowSpec{Category: category, DeviceID: strings.TrimSpace(deviceID), TransferID: strings.TrimSpace(transferID), Bytes: bytes})
++}
++
++func (s *Service) closeRemoteTransferSessionBestEffort(prepared *PreparedRequest, sessionID string) {
++	if s == nil || strings.TrimSpace(sessionID) == "" {
++		return
++	}
++	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
++	defer cancel()
++	_ = s.closeRemoteTransferSession(ctx, prepared, sessionID)
++}
++
++func bindPreparedContext(parent context.Context, prepared *PreparedRequest) (context.Context, context.CancelFunc) {
++	if parent == nil {
++		parent = context.Background()
++	}
++	if prepared == nil || prepared.RequestTimeout <= 0 {
++		return context.WithCancel(parent)
++	}
++	return context.WithTimeout(parent, prepared.RequestTimeout)
++}
++
++func minPositiveInt64(values ...int64) int64 {
++	result := int64(0)
++	for _, value := range values {
++		if value <= 0 {
++			continue
++		}
++		if result <= 0 || value < result {
++			result = value
++		}
++	}
++	return result
++}
+diff -ruN original_stage11/transport/proxy/transfer_runtime_test.go p1_defaultcfg/src/transport/proxy/transfer_runtime_test.go
+--- original_stage11/transport/proxy/transfer_runtime_test.go	2026-03-28 11:32:54.000000000 +0000
++++ p1_defaultcfg/src/transport/proxy/transfer_runtime_test.go	2026-03-28 12:02:36.000000000 +0000
+@@ -2,6 +2,7 @@
+ 
+ import (
+ 	"context"
++	"errors"
+ 	"net/http"
+ 	"net/url"
+ 	"os"
+@@ -134,3 +135,67 @@
+ 	}
+ 	return u
+ }
++
++func TestTransferRuntimeTracksAbortAndVideoMetrics(t *testing.T) {
++	rt := newTransferRuntime()
++	ctx, cancel := context.WithCancel(context.Background())
++	defer cancel()
++	id := rt.begin(TransferSession{
++		ID:          "playback-1",
++		MappingID:   "map-1",
++		DeviceID:    "device-1",
++		Category:    TransferCategoryPlayback,
++		Method:      http.MethodGet,
++		RangeStart:  10,
++		RangeEnd:    20,
++		TotalLength: 100,
++		StartedAt:   time.Now().UTC().Add(-50 * time.Millisecond),
++	}, cancel)
++
++	rt.updateWindows(id, 64, 96)
++	rt.observeRange(id, true, true)
++	rt.reserveBacklog(id, 32)
++	rt.observeFirstByte(id)
++	rt.observeBytes(id, 16)
++	rt.observeChunk(id, time.Second)
++	rt.releaseBacklog(id, 32)
++	rt.abort(id, "client_cancel")
++	select {
++	case <-ctx.Done():
++	default:
++		t.Fatalf("expected abort to cancel transfer context")
++	}
++	rt.finish(id, context.Canceled)
++
++	snapshot := rt.snapshot()
++	if got, want := snapshot.TransferAbortTotal, uint64(1); got != want {
++		t.Fatalf("TransferAbortTotal = %d, want %d", got, want)
++	}
++	if got, want := snapshot.Range206Total, uint64(1); got != want {
++		t.Fatalf("Range206Total = %d, want %d", got, want)
++	}
++	if got, want := snapshot.RangeSeekTotal, uint64(1); got != want {
++		t.Fatalf("RangeSeekTotal = %d, want %d", got, want)
++	}
++	if got, want := snapshot.PlaybackStallTotal, uint64(1); got != want {
++		t.Fatalf("PlaybackStallTotal = %d, want %d", got, want)
++	}
++	if got := snapshot.FirstByteLatencyMS; got <= 0 {
++		t.Fatalf("expected FirstByteLatencyMS > 0, got %d", got)
++	}
++	if got := snapshot.SeekLatencyMS; got <= 0 {
++		t.Fatalf("expected SeekLatencyMS > 0, got %d", got)
++	}
++	if got, want := snapshot.AbortedBytesTotal, int64(16); got != want {
++		t.Fatalf("AbortedBytesTotal = %d, want %d", got, want)
++	}
++	if got, want := snapshot.AbortReasons["client_cancel"], uint64(1); got != want {
++		t.Fatalf("AbortReasons[client_cancel] = %d, want %d", got, want)
++	}
++	if got := snapshot.ActiveCount; got != 0 {
++		t.Fatalf("expected no active sessions after finish, got %d", got)
++	}
++	if got := classifyTransferAbortReason(errors.New("write: broken pipe")); got != "downstream_disconnect" {
++		t.Fatalf("classifyTransferAbortReason() = %q, want downstream_disconnect", got)
++	}
++}
+diff -ruN original_stage11/transport/proxy/transfer_session.go p1_defaultcfg/src/transport/proxy/transfer_session.go
+--- original_stage11/transport/proxy/transfer_session.go	2026-03-28 11:32:54.000000000 +0000
++++ p1_defaultcfg/src/transport/proxy/transfer_session.go	2026-03-28 11:48:08.000000000 +0000
+@@ -1,6 +1,9 @@
+ package proxy
+ 
+ import (
++	"context"
++	"sort"
++	"strings"
+ 	"sync"
+ 	"time"
+ )
+@@ -21,21 +24,29 @@
+ )
+ 
+ type TransferSession struct {
+-	ID             string           `json:"id"`
+-	MappingID      string           `json:"mapping_id,omitempty"`
+-	DeviceID       string           `json:"device_id,omitempty"`
+-	Category       TransferCategory `json:"category"`
+-	Method         string           `json:"method,omitempty"`
+-	RangeStart     int64            `json:"range_start"`
+-	RangeEnd       int64            `json:"range_end"`
+-	TotalLength    int64            `json:"total_length"`
+-	ChunkSizeBytes int64            `json:"chunk_size_bytes"`
+-	BytesSent      int64            `json:"bytes_sent"`
+-	ChunksFetched  int              `json:"chunks_fetched"`
+-	Status         TransferStatus   `json:"status"`
+-	StartedAt      time.Time        `json:"started_at"`
+-	CompletedAt    time.Time        `json:"completed_at,omitempty"`
+-	LastError      string           `json:"last_error,omitempty"`
++	ID                 string           `json:"id"`
++	MappingID          string           `json:"mapping_id,omitempty"`
++	DeviceID           string           `json:"device_id,omitempty"`
++	Category           TransferCategory `json:"category"`
++	Method             string           `json:"method,omitempty"`
++	RangeStart         int64            `json:"range_start"`
++	RangeEnd           int64            `json:"range_end"`
++	TotalLength        int64            `json:"total_length"`
++	ChunkSizeBytes     int64            `json:"chunk_size_bytes"`
++	WindowBytes        int64            `json:"window_bytes"`
++	DeviceWindowBytes  int64            `json:"device_window_bytes"`
++	BytesSent          int64            `json:"bytes_sent"`
++	AckOffset          int64            `json:"ack_offset"`
++	BacklogBytes       int64            `json:"backlog_bytes"`
++	ChunksFetched      int              `json:"chunks_fetched"`
++	FirstByteLatencyMS int64            `json:"first_byte_latency_ms"`
++	LastChunkLatencyMS int64            `json:"last_chunk_latency_ms"`
++	Status             TransferStatus   `json:"status"`
++	StartedAt          time.Time        `json:"started_at"`
++	CompletedAt        time.Time        `json:"completed_at,omitempty"`
++	LastActivityAt     time.Time        `json:"last_activity_at,omitempty"`
++	LastError          string           `json:"last_error,omitempty"`
++	AbortReason        string           `json:"abort_reason,omitempty"`
+ }
+ 
+ type UploadTransferSession struct {
+@@ -62,30 +73,52 @@
+ 	StartedTotal                 uint64                  `json:"started_total"`
+ 	CompletedTotal               uint64                  `json:"completed_total"`
+ 	AbortedTotal                 uint64                  `json:"aborted_total"`
++	TransferAbortTotal           uint64                  `json:"transfer_abort_total"`
+ 	ActiveBytesInFlight          int64                   `json:"active_bytes_in_flight"`
++	TransferBytesInFlight        int64                   `json:"transfer_bytes_in_flight"`
++	TransferBacklogBytes         int64                   `json:"transfer_backlog_bytes"`
+ 	CompletedBytesTotal          int64                   `json:"completed_bytes_total"`
+ 	AbortedBytesTotal            int64                   `json:"aborted_bytes_total"`
++	FirstByteLatencyMS           int64                   `json:"first_byte_latency_ms"`
++	SeekLatencyMS                int64                   `json:"seek_latency_ms"`
++	Range206Total                uint64                  `json:"range_206_total"`
++	RangeSeekTotal               uint64                  `json:"range_seek_total"`
++	PlaybackStallTotal           uint64                  `json:"playback_stall_total"`
++	AbortReasons                 map[string]uint64       `json:"abort_reasons,omitempty"`
+ 	ActiveSessions               []TransferSession       `json:"active_sessions,omitempty"`
+ 	ActiveUploadCount            int                     `json:"active_upload_count"`
+ 	ActiveUploadBytesReceived    int64                   `json:"active_upload_bytes_received"`
+ 	ActiveUploadSessions         []UploadTransferSession `json:"active_upload_sessions,omitempty"`
+ }
+ 
++type activeTransferSession struct {
++	session TransferSession
++	cancel  context.CancelFunc
++}
++
+ type transferRuntime struct {
+-	mu             sync.Mutex
+-	sessions       map[string]*TransferSession
+-	startedTotal   uint64
+-	completedTotal uint64
+-	abortedTotal   uint64
+-	completedBytes int64
+-	abortedBytes   int64
++	mu                    sync.Mutex
++	sessions              map[string]*activeTransferSession
++	startedTotal          uint64
++	completedTotal        uint64
++	abortedTotal          uint64
++	completedBytes        int64
++	abortedBytes          int64
++	firstByteLatencyTotal int64
++	firstByteLatencyCount uint64
++	seekLatencyTotal      int64
++	seekLatencyCount      uint64
++	range206Total         uint64
++	rangeSeekTotal        uint64
++	playbackStallTotal    uint64
++	abortReasons          map[string]uint64
+ }
+ 
+ func newTransferRuntime() *transferRuntime {
+-	return &transferRuntime{sessions: map[string]*TransferSession{}}
++	return &transferRuntime{sessions: map[string]*activeTransferSession{}, abortReasons: map[string]uint64{}}
+ }
+ 
+-func (r *transferRuntime) begin(session TransferSession) string {
++func (r *transferRuntime) begin(session TransferSession, cancel context.CancelFunc) string {
+ 	if r == nil {
+ 		return session.ID
+ 	}
+@@ -94,16 +127,77 @@
+ 	if session.ID == "" {
+ 		session.ID = time.Now().UTC().Format("20060102T150405.000000000")
+ 	}
++	now := time.Now().UTC()
+ 	if session.StartedAt.IsZero() {
+-		session.StartedAt = time.Now().UTC()
++		session.StartedAt = now
+ 	}
++	session.LastActivityAt = now
+ 	session.Status = TransferStatusActive
+ 	copy := session
+-	r.sessions[session.ID] = &copy
++	r.sessions[session.ID] = &activeTransferSession{session: copy, cancel: cancel}
+ 	r.startedTotal++
+ 	return session.ID
+ }
+ 
++func (r *transferRuntime) observeRange(id string, partial bool, seek bool) {
++	if r == nil || id == "" {
++		return
++	}
++	r.mu.Lock()
++	defer r.mu.Unlock()
++	item := r.sessions[id]
++	if item == nil {
++		return
++	}
++	if partial {
++		r.range206Total++
++	}
++	if seek {
++		r.rangeSeekTotal++
++	}
++	item.session.LastActivityAt = time.Now().UTC()
++}
++
++func (r *transferRuntime) updateWindows(id string, perTransfer, perDevice int64) {
++	if r == nil || id == "" {
++		return
++	}
++	r.mu.Lock()
++	defer r.mu.Unlock()
++	if item := r.sessions[id]; item != nil {
++		item.session.WindowBytes = perTransfer
++		item.session.DeviceWindowBytes = perDevice
++		item.session.LastActivityAt = time.Now().UTC()
++	}
++}
++
++func (r *transferRuntime) reserveBacklog(id string, n int64) {
++	if r == nil || id == "" || n <= 0 {
++		return
++	}
++	r.mu.Lock()
++	defer r.mu.Unlock()
++	if item := r.sessions[id]; item != nil {
++		item.session.BacklogBytes += n
++		item.session.LastActivityAt = time.Now().UTC()
++	}
++}
++
++func (r *transferRuntime) releaseBacklog(id string, n int64) {
++	if r == nil || id == "" || n <= 0 {
++		return
++	}
++	r.mu.Lock()
++	defer r.mu.Unlock()
++	if item := r.sessions[id]; item != nil {
++		item.session.BacklogBytes -= n
++		if item.session.BacklogBytes < 0 {
++			item.session.BacklogBytes = 0
++		}
++		item.session.LastActivityAt = time.Now().UTC()
++	}
++}
++
+ func (r *transferRuntime) observeBytes(id string, n int64) {
+ 	if r == nil || id == "" || n <= 0 {
+ 		return
+@@ -111,18 +205,71 @@
+ 	r.mu.Lock()
+ 	defer r.mu.Unlock()
+ 	if item := r.sessions[id]; item != nil {
+-		item.BytesSent += n
++		item.session.BytesSent += n
++		item.session.AckOffset += n
++		item.session.LastActivityAt = time.Now().UTC()
++	}
++}
++
++func (r *transferRuntime) observeChunk(id string, latency time.Duration) {
++	if r == nil || id == "" {
++		return
++	}
++	r.mu.Lock()
++	defer r.mu.Unlock()
++	item := r.sessions[id]
++	if item == nil {
++		return
++	}
++	item.session.ChunksFetched++
++	if latency > 0 {
++		item.session.LastChunkLatencyMS = latency.Milliseconds()
++		if item.session.Category == TransferCategoryPlayback && latency >= time.Second {
++			r.playbackStallTotal++
++		}
+ 	}
++	item.session.LastActivityAt = time.Now().UTC()
+ }
+ 
+-func (r *transferRuntime) observeChunk(id string) {
++func (r *transferRuntime) observeFirstByte(id string) {
+ 	if r == nil || id == "" {
+ 		return
+ 	}
+ 	r.mu.Lock()
+ 	defer r.mu.Unlock()
++	item := r.sessions[id]
++	if item == nil || item.session.FirstByteLatencyMS > 0 {
++		return
++	}
++	latency := time.Since(item.session.StartedAt)
++	if latency < 0 {
++		latency = 0
++	}
++	ms := latency.Milliseconds()
++	item.session.FirstByteLatencyMS = ms
++	item.session.LastActivityAt = time.Now().UTC()
++	r.firstByteLatencyTotal += ms
++	r.firstByteLatencyCount++
++	if item.session.RangeStart > 0 {
++		r.seekLatencyTotal += ms
++		r.seekLatencyCount++
++	}
++}
++
++func (r *transferRuntime) abort(id string, reason string) {
++	if r == nil || id == "" {
++		return
++	}
++	var cancel context.CancelFunc
++	r.mu.Lock()
+ 	if item := r.sessions[id]; item != nil {
+-		item.ChunksFetched++
++		item.session.AbortReason = strings.TrimSpace(reason)
++		item.session.LastError = strings.TrimSpace(reason)
++		cancel = item.cancel
++	}
++	r.mu.Unlock()
++	if cancel != nil {
++		cancel()
+ 	}
+ }
+ 
+@@ -136,16 +283,21 @@
+ 	if item == nil {
+ 		return
+ 	}
+-	item.CompletedAt = time.Now().UTC()
++	item.session.CompletedAt = time.Now().UTC()
++	item.session.LastActivityAt = item.session.CompletedAt
+ 	if err != nil {
+-		item.Status = TransferStatusAborted
+-		item.LastError = err.Error()
++		item.session.Status = TransferStatusAborted
++		item.session.LastError = err.Error()
++		if strings.TrimSpace(item.session.AbortReason) == "" {
++			item.session.AbortReason = classifyTransferAbortReason(err)
++		}
+ 		r.abortedTotal++
+-		r.abortedBytes += item.BytesSent
++		r.abortedBytes += item.session.BytesSent
++		r.abortReasons[item.session.AbortReason]++
+ 	} else {
+-		item.Status = TransferStatusCompleted
++		item.session.Status = TransferStatusCompleted
+ 		r.completedTotal++
+-		r.completedBytes += item.BytesSent
++		r.completedBytes += item.session.BytesSent
+ 	}
+ 	delete(r.sessions, id)
+ }
+@@ -156,19 +308,68 @@
+ 	}
+ 	r.mu.Lock()
+ 	defer r.mu.Unlock()
+-	out := TransferSnapshot{StartedTotal: r.startedTotal, CompletedTotal: r.completedTotal, AbortedTotal: r.abortedTotal, CompletedBytesTotal: r.completedBytes, AbortedBytesTotal: r.abortedBytes, ActiveSessions: make([]TransferSession, 0, len(r.sessions))}
++	out := TransferSnapshot{
++		StartedTotal:        r.startedTotal,
++		CompletedTotal:      r.completedTotal,
++		AbortedTotal:        r.abortedTotal,
++		TransferAbortTotal:  r.abortedTotal,
++		CompletedBytesTotal: r.completedBytes,
++		AbortedBytesTotal:   r.abortedBytes,
++		Range206Total:       r.range206Total,
++		RangeSeekTotal:      r.rangeSeekTotal,
++		PlaybackStallTotal:  r.playbackStallTotal,
++		AbortReasons:        map[string]uint64{},
++		ActiveSessions:      make([]TransferSession, 0, len(r.sessions)),
++	}
++	if r.firstByteLatencyCount > 0 {
++		out.FirstByteLatencyMS = r.firstByteLatencyTotal / int64(r.firstByteLatencyCount)
++	}
++	if r.seekLatencyCount > 0 {
++		out.SeekLatencyMS = r.seekLatencyTotal / int64(r.seekLatencyCount)
++	}
++	for k, v := range r.abortReasons {
++		out.AbortReasons[k] = v
++	}
+ 	for _, item := range r.sessions {
+ 		if item == nil {
+ 			continue
+ 		}
++		copy := item.session
+ 		out.ActiveCount++
+-		out.ActiveBytesInFlight += item.BytesSent
+-		if item.Category == TransferCategoryPlayback {
++		out.ActiveBytesInFlight += copy.BytesSent
++		out.TransferBytesInFlight += copy.BytesSent
++		out.TransferBacklogBytes += copy.BacklogBytes
++		switch copy.Category {
++		case TransferCategoryPlayback:
+ 			out.ActivePlaybackCount++
+-		} else {
++		default:
+ 			out.ActiveDownloadCount++
+ 		}
+-		out.ActiveSessions = append(out.ActiveSessions, *item)
++		out.ActiveSessions = append(out.ActiveSessions, copy)
+ 	}
++	sort.Slice(out.ActiveSessions, func(i, j int) bool { return out.ActiveSessions[i].ID < out.ActiveSessions[j].ID })
+ 	return out
+ }
++
++func classifyTransferAbortReason(err error) string {
++	if err == nil {
++		return ""
++	}
++	switch err {
++	case context.Canceled:
++		return "client_cancel"
++	case context.DeadlineExceeded:
++		return "timeout_abort"
++	}
++	message := strings.ToLower(strings.TrimSpace(err.Error()))
++	switch {
++	case strings.Contains(message, "context canceled"):
++		return "client_cancel"
++	case strings.Contains(message, "deadline exceeded"):
++		return "timeout_abort"
++	case strings.Contains(message, "closed pipe") || strings.Contains(message, "broken pipe"):
++		return "downstream_disconnect"
++	default:
++		return "transfer_abort"
++	}
++}
+diff -ruN original_stage11/transport/proxy/tunnel_request_handler.go p1_defaultcfg/src/transport/proxy/tunnel_request_handler.go
+--- original_stage11/transport/proxy/tunnel_request_handler.go	2026-03-28 11:28:10.000000000 +0000
++++ p1_defaultcfg/src/transport/proxy/tunnel_request_handler.go	2026-03-28 11:59:29.000000000 +0000
+@@ -91,7 +91,9 @@
+ 	if err != nil {
+ 		return h.planErrorResponse(control, http.StatusBadRequest, err.Error())
+ 	}
+-	response, err := h.executor.Execute(ctx, prepared)
++	execCtx, cancel := bindPreparedContext(ctx, prepared)
++	defer cancel()
++	response, err := h.executor.Execute(execCtx, prepared)
+ 	if err != nil {
+ 		return h.planErrorResponse(control, classifyTunnelExecutionStatus(err), err.Error())
+ 	}
+@@ -111,12 +113,17 @@
+ 	if err != nil {
+ 		return h.planErrorResponse(control, http.StatusBadRequest, err.Error())
+ 	}
+-	session, err := probeOriginTransfer(ctx, h.executor, prepared, normalizedRangeFetchChunkSize(h.options.RangeFetchChunkBytes))
++	execCtx, cancel := bindPreparedContext(ctx, prepared)
++	defer cancel()
++	session, err := probeOriginTransfer(execCtx, h.executor, prepared, normalizedRangeFetchChunkSize(h.options.RangeFetchChunkBytes))
+ 	if err != nil {
+ 		return h.planErrorResponse(control, classifyTunnelExecutionStatus(err), err.Error())
+ 	}
+ 	sessionID := h.transfers.put(session)
+ 	response := buildOriginTransferOpenResponse(control.RequestID, mapping.MappingID, sessionID, session)
++	response.Header.Set(transferAckOffsetHeader, "0")
++	response.Header.Set(transferWindowBytesHeader, strconv.FormatInt(normalizedRangeFetchChunkSize(h.options.RangeFetchChunkBytes), 10))
++	response.Header = compactTransferResponseHeaders(response.Header, "Content-Type", transferSessionIDHeader, transferTotalLengthHeader, transferAckOffsetHeader, transferWindowBytesHeader)
+ 	defer response.Body.Close()
+ 	return h.planHTTPResponse(control, prepared, response)
+ }
+@@ -144,7 +151,9 @@
+ 	prepared.Headers.Set(InternalRangeFetchHeader, "true")
+ 	prepared.CompactedHeaders.Set(InternalRangeFetchHeader, "true")
+ 	prepared.MaxResponseBodyBytes = length + 4096
+-	response, err := h.executor.Execute(ctx, prepared)
++	execCtx, cancel := bindPreparedContext(ctx, prepared)
++	defer cancel()
++	response, err := h.executor.Execute(execCtx, prepared)
+ 	if err != nil {
+ 		return h.planErrorResponse(control, classifyTunnelExecutionStatus(err), err.Error())
+ 	}
+@@ -153,6 +162,9 @@
+ 	response.Header.Set(transferOffsetHeader, strconv.FormatInt(offset, 10))
+ 	response.Header.Set(transferLengthHeader, strconv.FormatInt(length, 10))
+ 	response.Header.Set(transferTotalLengthHeader, strconv.FormatInt(session.TotalLength, 10))
++	response.Header.Set(transferAckOffsetHeader, strconv.FormatInt(offset+maxInt64(0, response.ContentLength), 10))
++	response.Header.Set(transferWindowBytesHeader, strconv.FormatInt(normalizedRangeFetchChunkSize(h.options.RangeFetchChunkBytes), 10))
++	response.Header = compactTransferResponseHeaders(response.Header, "Content-Type", transferSessionIDHeader, transferOffsetHeader, transferLengthHeader, transferTotalLengthHeader, transferAckOffsetHeader, transferWindowBytesHeader)
+ 	return h.planHTTPResponse(control, prepared, response)
+ }
+ 
+@@ -301,6 +313,24 @@
+ 	return decoded, nil
+ }
+ 
++func compactTransferResponseHeaders(headers http.Header, allowed ...string) http.Header {
++	compact := make(http.Header)
++	if len(allowed) == 0 {
++		return compact
++	}
++	for _, key := range allowed {
++		trimmed := strings.TrimSpace(key)
++		if trimmed == "" || headers == nil {
++			continue
++		}
++		values := headers.Values(trimmed)
++		for _, value := range values {
++			compact.Add(trimmed, value)
++		}
++	}
++	return compact
++}
++
+ func expandHeaders(items []gb28181profile.HeaderKV) http.Header {
+ 	headers := make(http.Header)
+ 	for _, item := range items {
+@@ -405,7 +435,9 @@
+ 	prepared.Body = nil
+ 	prepared.BodyTempFile = session.BodyPath
+ 	prepared.BodyContentLength = session.BytesReceived
+-	response, err := h.executor.Execute(ctx, prepared)
++	execCtx, cancel := bindPreparedContext(ctx, prepared)
++	defer cancel()
++	response, err := h.executor.Execute(execCtx, prepared)
+ 	if err != nil {
+ 		return h.planErrorResponse(control, classifyTunnelExecutionStatus(err), err.Error())
+ 	}
+diff -ruN original_stage11/transport/proxy/types.go p1_defaultcfg/src/transport/proxy/types.go
+--- original_stage11/transport/proxy/types.go	2026-03-28 11:28:10.000000000 +0000
++++ p1_defaultcfg/src/transport/proxy/types.go	2026-03-28 11:52:53.000000000 +0000
+@@ -41,6 +41,13 @@
+ 	return p != nil && (len(p.Body) > 0 || p.BodyTempFile != "" || p.BodyContentLength > 0)
+ }
+ 
++func (p *PreparedRequest) TargetPath() string {
++	if p == nil || p.TargetURL == nil {
++		return ""
++	}
++	return p.TargetURL.Path
++}
++
+ func (p *PreparedRequest) ReadBody() ([]byte, error) {
+ 	if p == nil || !p.HasBody() {
+ 		return nil, nil

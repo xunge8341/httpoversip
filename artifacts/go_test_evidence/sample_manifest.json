@@ -1,0 +1,21 @@
+{
+  "passed": true,
+  "suites": [
+    {
+      "name": "hostbuilder",
+      "passed": true,
+      "actions": [
+        "run",
+        "pass"
+      ]
+    },
+    {
+      "name": "transport/proxy",
+      "passed": true,
+      "actions": [
+        "run",
+        "pass"
+      ]
+    }
+  ]
+}

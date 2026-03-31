@@ -1,0 +1,53 @@
+## budget
+=== RUN   TestManagerReserveTransferWindowEnforcesTransferAndDeviceLimits
+--- PASS: TestManagerReserveTransferWindowEnforcesTransferAndDeviceLimits (0.04s)
+=== RUN   TestManagerShapeTransferHonorsContextCancellation
+--- PASS: TestManagerShapeTransferHonorsContextCancellation (0.02s)
+PASS
+ok  	httpoversip/transport/budget	0.080s
+
+## proxy
+=== RUN   TestInboundTunnelRequestHandlerTransferSessionLifecycle
+--- PASS: TestInboundTunnelRequestHandlerTransferSessionLifecycle (0.00s)
+=== RUN   TestTransferRuntimeTracksAbortAndVideoMetrics
+--- PASS: TestTransferRuntimeTracksAbortAndVideoMetrics (0.00s)
+PASS
+ok  	httpoversip/transport/proxy	0.027s
+
+## mapping
+=== RUN   TestRuntimeProxyMappingRepositoryRefreshesCacheOnRevisionChange
+--- PASS: TestRuntimeProxyMappingRepositoryRefreshesCacheOnRevisionChange (0.00s)
+PASS
+ok  	httpoversip/gateway/repository	0.023s
+
+## field configs
+=== RUN   TestLoadFieldAndReleaseDefaultConfigs
+=== PAUSE TestLoadFieldAndReleaseDefaultConfigs
+=== CONT  TestLoadFieldAndReleaseDefaultConfigs
+=== RUN   TestLoadFieldAndReleaseDefaultConfigs/field_upstream
+=== PAUSE TestLoadFieldAndReleaseDefaultConfigs/field_upstream
+=== RUN   TestLoadFieldAndReleaseDefaultConfigs/field_downstream
+=== PAUSE TestLoadFieldAndReleaseDefaultConfigs/field_downstream
+=== RUN   TestLoadFieldAndReleaseDefaultConfigs/release_upstream
+=== PAUSE TestLoadFieldAndReleaseDefaultConfigs/release_upstream
+=== RUN   TestLoadFieldAndReleaseDefaultConfigs/release_downstream
+=== PAUSE TestLoadFieldAndReleaseDefaultConfigs/release_downstream
+=== RUN   TestLoadFieldAndReleaseDefaultConfigs/runthrough_upstream
+=== PAUSE TestLoadFieldAndReleaseDefaultConfigs/runthrough_upstream
+=== RUN   TestLoadFieldAndReleaseDefaultConfigs/runthrough_downstream
+=== PAUSE TestLoadFieldAndReleaseDefaultConfigs/runthrough_downstream
+=== CONT  TestLoadFieldAndReleaseDefaultConfigs/field_upstream
+=== CONT  TestLoadFieldAndReleaseDefaultConfigs/release_downstream
+=== CONT  TestLoadFieldAndReleaseDefaultConfigs/runthrough_downstream
+=== CONT  TestLoadFieldAndReleaseDefaultConfigs/runthrough_upstream
+=== CONT  TestLoadFieldAndReleaseDefaultConfigs/release_upstream
+=== CONT  TestLoadFieldAndReleaseDefaultConfigs/field_downstream
+--- PASS: TestLoadFieldAndReleaseDefaultConfigs (0.00s)
+    --- PASS: TestLoadFieldAndReleaseDefaultConfigs/field_upstream (0.00s)
+    --- PASS: TestLoadFieldAndReleaseDefaultConfigs/release_downstream (0.00s)
+    --- PASS: TestLoadFieldAndReleaseDefaultConfigs/runthrough_downstream (0.00s)
+    --- PASS: TestLoadFieldAndReleaseDefaultConfigs/runthrough_upstream (0.00s)
+    --- PASS: TestLoadFieldAndReleaseDefaultConfigs/release_upstream (0.00s)
+    --- PASS: TestLoadFieldAndReleaseDefaultConfigs/field_downstream (0.00s)
+PASS
+ok  	httpoversip/hostbuilder	0.030s

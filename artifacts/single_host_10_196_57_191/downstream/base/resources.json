@@ -1,0 +1,16 @@
+[
+  {
+    "id": "res-lan-secure-http-16888",
+    "resource_code": "resource.lan.secure.http.16888",
+    "name": "Same Host Downstream HTTP Resource",
+    "enabled": true,
+    "description": "下级真实执行资源",
+    "target_url": "http://10.196.57.191:80",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "response_mode": "auto",
+    "publish_mode": "catalog"
+  }
+]

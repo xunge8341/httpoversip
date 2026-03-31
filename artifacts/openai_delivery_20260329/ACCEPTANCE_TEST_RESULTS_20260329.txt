@@ -1,0 +1,22 @@
+[CHECK] compact transfer management ack forces inline response mode
+[PASS]  compact transfer management ack forces inline response mode
+
+[CHECK] packet processor can inline transfer management ack into SIP 200 OK
+[PASS]  packet processor can inline transfer management ack into SIP 200 OK
+
+[CHECK] mapping identifier normalization removes duplicated resource prefix
+[PASS]  mapping identifier normalization removes duplicated resource prefix
+
+[CHECK] proxy package regression tests
+ok  	httpoversip/transport/proxy	0.029s
+[PASS]  proxy package regression tests
+
+[CHECK] gb28181 ack bridge regression tests
+ok  	httpoversip/transport/gb28181	0.022s
+[PASS]  gb28181 ack bridge regression tests
+
+[CHECK] runtime mapping normalize regression test
+ok  	httpoversip/gateway/repository	0.019s
+[PASS]  runtime mapping normalize regression test
+
+summary: pass=6 fail=0

@@ -1,0 +1,81 @@
+{
+  "server": {
+    "biz_api_listen": ":28080",
+    "ops_api_listen": ":29090"
+  },
+  "logging": {
+    "level": "info"
+  },
+  "bootstrap": {
+    "base_topology": "base/topology.json",
+    "base_resources": "base/resources.json",
+    "base_policy": "base/transport.json",
+    "base_guardrails": "base/guardrails.json",
+    "profile_name": "field_capacity",
+    "profile_transport": "profiles/field_capacity/transport.json",
+    "hot_reload": {
+      "enabled": false,
+      "poll_interval_ms": 3000,
+      "failure_backoff_ms": 5000
+    },
+    "base_proxy_mappings": "base/proxy_mappings.json"
+  },
+  "transport": {
+    "auth_token": "field-boundary-token-20260328",
+    "max_packet_mb": 8,
+    "channel": {
+      "network": "udp",
+      "listen_address": "15.169.35.59:5060",
+      "remote_address": "15.169.35.5:5060",
+      "pace_interval_ms": 2,
+      "arq_window_size": 4096,
+      "max_inflight_mb": 64,
+      "retransmit_after_ms": 80,
+      "reorder_window_size": 4096,
+      "reorder_wait_ms": 30,
+      "read_buffer_mb": 8,
+      "write_buffer_mb": 8,
+      "mtu": 1500,
+      "receive_batch_size": 64,
+      "send_batch_size": 64,
+      "max_burst_mb": 1
+    },
+    "runtime": {
+      "receive_queue_size": 16384,
+      "send_queue_size": 16384,
+      "receive_workers": 16,
+      "send_workers": 16,
+      "backpressure": "block",
+      "shutdown_grace_ms": 8000
+    },
+    "fec": {
+      "enabled": false,
+      "data_shards": 8,
+      "parity_shards": 2
+    },
+    "proxy": {
+      "default_connect_timeout_ms": 3000,
+      "default_request_timeout_ms": 180000,
+      "response_header_wait_ms": 5000,
+      "max_request_body_mb": 2,
+      "max_inline_response_body_mb": 8,
+      "compact_udp_headers": true,
+      "preserve_headers": [
+        "X-SIPTunnel-Download-Transfer-ID",
+        "Range",
+        "Content-Type"
+      ],
+      "max_idle_connections": 1024,
+      "max_connections_per_host": 512,
+      "idle_connection_timeout_ms": 60000,
+      "retry_max_attempts": 3,
+      "retry_initial_backoff_ms": 100,
+      "retry_max_backoff_ms": 1000,
+      "circuit_breaker_failures": 8,
+      "circuit_breaker_open_period_ms": 5000,
+      "strict_boundary_mode": true,
+      "request_body_spool_threshold_bytes": 262144,
+      "range_fetch_chunk_bytes": 65536
+    }
+  }
+}

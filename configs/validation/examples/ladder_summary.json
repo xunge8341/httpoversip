@@ -1,0 +1,26 @@
+{
+  "results": [
+    {
+      "rung_concurrency": 50,
+      "summary": {
+        "requests": 500,
+        "success": 500,
+        "failures": 0,
+        "average_throughput_bps": 5600000,
+        "first_byte_p95": 2100000000,
+        "status_codes": {"200": 500}
+      }
+    },
+    {
+      "rung_concurrency": 100,
+      "summary": {
+        "requests": 1000,
+        "success": 997,
+        "failures": 3,
+        "average_throughput_bps": 4300000,
+        "first_byte_p95": 4300000000,
+        "status_codes": {"200": 997}
+      }
+    }
+  ]
+}

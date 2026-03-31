@@ -1,0 +1,20 @@
+{
+  "reject_loopback_target": false,
+  "ignore_loopback_placeholder_values": [
+    "127.0.0.1",
+    "localhost"
+  ],
+  "startup_reachability_policy": "warn",
+  "route_merge_policy": "strict",
+  "allow_env_override": false,
+  "allow_duplicate_resource_code": false,
+  "normalize_rules": {
+    "trim_target_trailing_slash": true,
+    "normalize_empty_target_to_blank": true,
+    "dedupe_methods": true,
+    "sort_methods": true,
+    "require_resource_code_exists": true,
+    "ignore_disabled_proxy_mappings": true
+  },
+  "allow_duplicate_proxy_mapping_bind": false
+}

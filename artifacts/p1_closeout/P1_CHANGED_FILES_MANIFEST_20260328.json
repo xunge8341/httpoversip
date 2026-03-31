@@ -1,0 +1,174 @@
+[
+  {
+    "type": "added",
+    "path": "PATCH_20260328_DEFAULT_FIELD_CONFIG_UPDATE.md"
+  },
+  {
+    "type": "modified",
+    "path": "configs/field/downstream/base/resources.json"
+  },
+  {
+    "type": "modified",
+    "path": "configs/field/downstream/base/topology.json"
+  },
+  {
+    "type": "modified",
+    "path": "configs/field/downstream/bootstrap.json"
+  },
+  {
+    "type": "modified",
+    "path": "configs/field/upstream/base/proxy_mappings.json"
+  },
+  {
+    "type": "modified",
+    "path": "configs/field/upstream/base/resources.json"
+  },
+  {
+    "type": "modified",
+    "path": "configs/field/upstream/base/topology.json"
+  },
+  {
+    "type": "modified",
+    "path": "configs/field/upstream/bootstrap.json"
+  },
+  {
+    "type": "modified",
+    "path": "docs/field_capacity_release_usage_20260327.md"
+  },
+  {
+    "type": "modified",
+    "path": "gateway/api/server.go"
+  },
+  {
+    "type": "modified",
+    "path": "gateway/domain/transport.go"
+  },
+  {
+    "type": "modified",
+    "path": "gateway/repository/proxy_mapping_runtime.go"
+  },
+  {
+    "type": "modified",
+    "path": "gateway/repository/proxy_mapping_runtime_test.go"
+  },
+  {
+    "type": "added",
+    "path": "hostbuilder/field_config_defaults_test.go"
+  },
+  {
+    "type": "modified",
+    "path": "release_configs/README.md"
+  },
+  {
+    "type": "modified",
+    "path": "release_configs/downstream/base/resources.json"
+  },
+  {
+    "type": "modified",
+    "path": "release_configs/downstream/base/topology.json"
+  },
+  {
+    "type": "modified",
+    "path": "release_configs/downstream/bootstrap.json"
+  },
+  {
+    "type": "modified",
+    "path": "release_configs/field_runthrough_one_mapping_one_port/downstream/base/resources.json"
+  },
+  {
+    "type": "modified",
+    "path": "release_configs/field_runthrough_one_mapping_one_port/downstream/base/topology.json"
+  },
+  {
+    "type": "modified",
+    "path": "release_configs/field_runthrough_one_mapping_one_port/downstream/bootstrap.json"
+  },
+  {
+    "type": "added",
+    "path": "release_configs/field_runthrough_one_mapping_one_port/downstream/profiles/field_capacity/transport.json"
+  },
+  {
+    "type": "modified",
+    "path": "release_configs/field_runthrough_one_mapping_one_port/upstream/base/proxy_mappings.json"
+  },
+  {
+    "type": "modified",
+    "path": "release_configs/field_runthrough_one_mapping_one_port/upstream/base/resources.json"
+  },
+  {
+    "type": "modified",
+    "path": "release_configs/field_runthrough_one_mapping_one_port/upstream/base/topology.json"
+  },
+  {
+    "type": "modified",
+    "path": "release_configs/field_runthrough_one_mapping_one_port/upstream/bootstrap.json"
+  },
+  {
+    "type": "added",
+    "path": "release_configs/field_runthrough_one_mapping_one_port/upstream/profiles/field_capacity/transport.json"
+  },
+  {
+    "type": "modified",
+    "path": "release_configs/upstream/base/proxy_mappings.json"
+  },
+  {
+    "type": "modified",
+    "path": "release_configs/upstream/base/resources.json"
+  },
+  {
+    "type": "modified",
+    "path": "release_configs/upstream/base/topology.json"
+  },
+  {
+    "type": "modified",
+    "path": "release_configs/upstream/bootstrap.json"
+  },
+  {
+    "type": "modified",
+    "path": "transport/budget/manager.go"
+  },
+  {
+    "type": "modified",
+    "path": "transport/budget/manager_test.go"
+  },
+  {
+    "type": "modified",
+    "path": "transport/proxy/executor.go"
+  },
+  {
+    "type": "modified",
+    "path": "transport/proxy/origin_transfer_runtime.go"
+  },
+  {
+    "type": "modified",
+    "path": "transport/proxy/range_stream.go"
+  },
+  {
+    "type": "modified",
+    "path": "transport/proxy/service.go"
+  },
+  {
+    "type": "modified",
+    "path": "transport/proxy/transfer_protocol.go"
+  },
+  {
+    "type": "added",
+    "path": "transport/proxy/transfer_runtime_helpers.go"
+  },
+  {
+    "type": "modified",
+    "path": "transport/proxy/transfer_runtime_test.go"
+  },
+  {
+    "type": "modified",
+    "path": "transport/proxy/transfer_session.go"
+  },
+  {
+    "type": "modified",
+    "path": "transport/proxy/tunnel_request_handler.go"
+  },
+  {
+    "type": "modified",
+    "path": "transport/proxy/types.go"
+  }
+]

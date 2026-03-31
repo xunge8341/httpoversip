@@ -1,0 +1,36 @@
+{
+  "local_node_id": "gateway-upstream",
+  "nodes": [
+    {
+      "id": "gateway-upstream",
+      "name": "Gateway Upstream",
+      "role": "local",
+      "enabled": true,
+      "sip_ip": "127.0.0.1",
+      "sip_port": 15060,
+      "media_ip": "127.0.0.1",
+      "media_port_start": 20000,
+      "media_port_end": 20999,
+      "http_bind_ip": "127.0.0.1",
+      "http_port_start": 18080,
+      "http_port_end": 18080,
+      "transport": "udp",
+      "network_mode": "local",
+      "device_id": "34020000002000000001"
+    },
+    {
+      "id": "gateway-downstream",
+      "name": "Gateway Downstream",
+      "role": "peer",
+      "enabled": true,
+      "device_id": "34020000001320000001",
+      "sip_ip": "127.0.0.1",
+      "sip_port": 16060,
+      "media_ip": "127.0.0.1",
+      "media_port_start": 21000,
+      "media_port_end": 21999,
+      "transport": "udp",
+      "network_mode": "peer"
+    }
+  ]
+}

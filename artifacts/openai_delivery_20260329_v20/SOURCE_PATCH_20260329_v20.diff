@@ -1,0 +1,287 @@
+--- /dev/null	2026-03-29 07:34:33.562192003 +0000
++++ /mnt/data/tmprepo/httpoversip/PATCH_20260329_CONTROL_DATA_PLANE_SEPARATION_AND_REQUEST_SCOPE.md	2026-03-29 07:38:40.070997961 +0000
+@@ -0,0 +1,39 @@
++# PATCH 2026-03-29 控制/数据面边界整改 + 请求级失败收敛
++
++## 目标
++1. 控制面只传控制信息。
++2. 数据面只负责传数据。
++3. 发送失败是请求级失败，不是 runtime 级死亡。
++
++## 本次整改结论
++- `RequestUploadTransferChunk` 不再被当作“纯控制管理阶段”。
++  - 请求包在 wire 上保留有效 payload。
++  - transfer 元信息仍通过提升头传输，ACK 仍走 SIP `200 OK` 内联返回。
++- `RequestTransferOpen/Close`、`RequestUploadTransferOpen/Close` 继续走控制面 compact 路径。
++  - 这些阶段只传 stage / request_id / 状态码 / transfer 会话元信息。
++  - 不携带 body，不下发额外 MESSAGE 响应。
++- `mtu_budget` 命中时继续按 soft send error 处理。
++  - 仅当前请求被 drop。
++  - send batch 中剩余请求继续发送，runtime 不升级为致命错误。
++
++## 代码面整改点
++- 新增阶段分类：
++  - `isControlOnlyTransferStage()`：只允许纯控制阶段进入 compact wire 路径。
++  - `isTransferManagementRequestStage()`：保留“inline ACK eligible”语义，用于 SIP 响应内联 ACK 收敛。
++- `BuildTunnelPacket()`：
++  - 仅 pure-control stage 抑制 payload。
++  - upload chunk 重新保留实体数据。
++- `compactControlForWire()` / `decorateCompactControlRequestHeaders()`：
++  - 仅 pure-control stage 执行紧凑化。
++- `tunnelCallID()`：
++  - 仅 pure-control stage 使用短生命周期 call-id 前缀。
++
++## 新增验证
++- `transport/gb28181/upload_chunk_wire_test.go`
++- `transport/io_runtime_request_scope_test.go`
++- 复跑原有 transfer / inline ack / proxy 关键回归集。
++
++## 风险说明
++- 本次整改未引入新的全局锁。
++- 未改变下载 open/close 的 inline ACK 收敛路径。
++- 未改变 upload close 最终业务响应仍可走正常 planner 的现有设计。
+
+--- /dev/null	2026-03-29 07:34:33.562192003 +0000
++++ /mnt/data/tmprepo/httpoversip/scripts/acceptance/verify_plane_separation_request_scope.sh	2026-03-29 07:38:40.079727951 +0000
+@@ -0,0 +1,16 @@
++#!/usr/bin/env bash
++set -euo pipefail
++ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
++cd "$ROOT"
++export GOMAXPROCS=1
++
++echo "[1/3] gb28181 upload chunk wire + inline ack"
++go test ./transport/gb28181 -run 'Test(BuildTunnelPacketUploadChunkKeepsPayloadOnWire|UploadChunkInlineAckStillCompletesWaiter|SIPAckChainCompletesWaiterWithoutExtraMessagePacket|SIPAckChainHundredConcurrentWaiters)' -count=1 -p 1
++
++echo "[2/3] proxy compact control and planner path regression"
++go test ./transport/proxy -run 'Test(UploadTransferChunkStillReturnsCompactManagementAck|UploadTransferCloseKeepsFinalOriginResponseOnNormalPlannerPath|InboundTunnelRequestHandlerStrictBoundaryTransferOpenResponseHasNoBody|PacketProcessorUsesOnlySIPResponseForTransferManagementAck)' -count=1 -p 1
++
++echo "[3/3] transport request-scoped soft drop"
++go test ./transport -run 'Test(SendBatchTreatsMTUBudgetDropAsRequestScopedFailure|IsSoftSendError)' -count=1 -p 1
++
++echo "[OK] plane separation + request-scope acceptance passed"
+
+--- /dev/null	2026-03-29 07:34:33.562192003 +0000
++++ /mnt/data/tmprepo/httpoversip/scripts/acceptance/verify_plane_separation_request_scope.ps1	2026-03-29 07:38:40.095807629 +0000
+@@ -0,0 +1,15 @@
++$ErrorActionPreference = 'Stop'
++$root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
++Set-Location $root
++$env:GOMAXPROCS = '1'
++
++Write-Host "[1/3] gb28181 upload chunk wire + inline ack"
++go test ./transport/gb28181 -run 'Test(BuildTunnelPacketUploadChunkKeepsPayloadOnWire|UploadChunkInlineAckStillCompletesWaiter|SIPAckChainCompletesWaiterWithoutExtraMessagePacket|SIPAckChainHundredConcurrentWaiters)' -count=1 -p 1
++
++Write-Host "[2/3] proxy compact control and planner path regression"
++go test ./transport/proxy -run 'Test(UploadTransferChunkStillReturnsCompactManagementAck|UploadTransferCloseKeepsFinalOriginResponseOnNormalPlannerPath|InboundTunnelRequestHandlerStrictBoundaryTransferOpenResponseHasNoBody|PacketProcessorUsesOnlySIPResponseForTransferManagementAck)' -count=1 -p 1
++
++Write-Host "[3/3] transport request-scoped soft drop"
++go test ./transport -run 'Test(SendBatchTreatsMTUBudgetDropAsRequestScopedFailure|IsSoftSendError)' -count=1 -p 1
++
++Write-Host "[OK] plane separation + request-scope acceptance passed"
+
+--- /mnt/data/tmprepo_orig/httpoversip/transport/gb28181/control_wire_headers.go	2026-03-29 04:11:47.000000000 +0000
++++ /mnt/data/tmprepo/httpoversip/transport/gb28181/control_wire_headers.go	2026-03-29 07:36:27.946179154 +0000
+@@ -62,7 +62,7 @@
+ }
+ 
+ func compactControlForWire(control gb28181profile.DeviceControl) gb28181profile.DeviceControl {
+-	if !isTransferManagementRequestStage(strings.TrimSpace(control.TunnelStage)) {
++	if !isControlOnlyTransferStage(strings.TrimSpace(control.TunnelStage)) {
+ 		return control
+ 	}
+ 	compact := control
+@@ -83,7 +83,7 @@
+ }
+ 
+ func decorateCompactControlRequestHeaders(packet *transport.Packet, control gb28181profile.DeviceControl) {
+-	if packet == nil || !isTransferManagementRequestStage(strings.TrimSpace(control.TunnelStage)) {
++	if packet == nil || !isControlOnlyTransferStage(strings.TrimSpace(control.TunnelStage)) {
+ 		return
+ 	}
+ 	packet.EnsureInitialized()
+
+--- /mnt/data/tmprepo_orig/httpoversip/transport/gb28181/packet_processor.go	2026-03-29 04:11:48.000000000 +0000
++++ /mnt/data/tmprepo/httpoversip/transport/gb28181/packet_processor.go	2026-03-29 07:36:27.945775305 +0000
+@@ -615,7 +615,16 @@
+ 
+ func isTransferManagementRequestStage(stage string) bool {
+ 	switch strings.TrimSpace(stage) {
+-	case "RequestTransferOpen", "RequestTransferClose", "RequestUploadTransferOpen", "RequestUploadTransferChunk":
++	case "RequestTransferOpen", "RequestTransferClose", "RequestUploadTransferOpen", "RequestUploadTransferChunk", "RequestUploadTransferClose":
++		return true
++	default:
++		return false
++	}
++}
++
++func isControlOnlyTransferStage(stage string) bool {
++	switch strings.TrimSpace(stage) {
++	case "RequestTransferOpen", "RequestTransferClose", "RequestUploadTransferOpen", "RequestUploadTransferClose":
+ 		return true
+ 	default:
+ 		return false
+
+--- /mnt/data/tmprepo_orig/httpoversip/transport/gb28181/tunnel_runtime.go	2026-03-29 04:35:00.000000000 +0000
++++ /mnt/data/tmprepo/httpoversip/transport/gb28181/tunnel_runtime.go	2026-03-29 07:36:27.946530318 +0000
+@@ -137,7 +137,7 @@
+ 	promotedHeaders := siphonPromotedTransferHeaders(&controlForWire)
+ 	var payload []byte
+ 	var err error
+-	if isTransferManagementRequestStage(strings.TrimSpace(control.TunnelStage)) {
++	if isControlOnlyTransferStage(strings.TrimSpace(control.TunnelStage)) {
+ 		payload = nil
+ 	} else {
+ 		payload, err = gb28181profile.Marshal(controlForWire)
+@@ -193,7 +193,7 @@
+ 	if requestID == "" {
+ 		return fmt.Sprintf("call-%d", time.Now().UnixNano())
+ 	}
+-	if !isTransferManagementRequestStage(strings.TrimSpace(control.TunnelStage)) {
++	if !isControlOnlyTransferStage(strings.TrimSpace(control.TunnelStage)) {
+ 		return requestID
+ 	}
+ 	h := fnv.New64a()
+
+--- /dev/null	2026-03-29 07:34:33.562192003 +0000
++++ /mnt/data/tmprepo/httpoversip/transport/gb28181/upload_chunk_wire_test.go	2026-03-29 07:36:28.058564060 +0000
+@@ -0,0 +1,80 @@
++package gb28181
++
++import (
++	"context"
++	"encoding/base64"
++	"net/http"
++	"testing"
++
++	gb28181profile "httpoversip/transport/codec-sip/gb28181"
++)
++
++func TestBuildTunnelPacketUploadChunkKeepsPayloadOnWire(t *testing.T) {
++	svc := NewService(DefaultServiceConfig(), nil)
++	svc.SetLocalNode(LocalNode{NodeID: "up", DeviceID: "31010900002000000001", SIPIP: "10.0.0.1", SIPPort: 5060, Transport: "udp", ContactHost: "10.0.0.1", ContactPort: 5060, PreferredTag: "up"})
++	peer := PeerState{DeviceID: "31010900002000000002", RemoteAddr: "10.0.0.2:25060", CallbackAddr: "10.0.0.2:25060", Transport: "udp"}
++	payload := []byte("hello-upload-chunk")
++	packet, err := svc.BuildTunnelPacket(peer, gb28181profile.DeviceControl{CmdType: "DeviceControl", RequestID: "req-upload-0", DeviceID: peer.DeviceID, RelatedCode: "map-up", Method: http.MethodPost, TunnelStage: "RequestUploadTransferChunk", BodyBase64: base64.StdEncoding.EncodeToString(payload), BodyContentType: "application/octet-stream", ContentLength: int64(len(payload)), BodyLength: int64(len(payload)), RequestMetadata: []gb28181profile.HeaderKV{{Key: "X-HOS-Transfer-Session-ID", Value: "sess-1"}, {Key: "X-HOS-Transfer-Offset", Value: "0"}, {Key: "X-HOS-Transfer-Length", Value: "18"}}})
++	if err != nil {
++		t.Fatalf("BuildTunnelPacket(upload chunk) error = %v", err)
++	}
++	if len(packet.Payload) == 0 {
++		t.Fatal("expected upload chunk payload on wire, got empty payload")
++	}
++	parsed, err := gb28181profile.ParseDeviceControl(packet.Payload)
++	if err != nil {
++		t.Fatalf("ParseDeviceControl(payload) error = %v", err)
++	}
++	body, err := base64.StdEncoding.DecodeString(parsed.BodyBase64)
++	if err != nil {
++		t.Fatalf("decode parsed body: %v", err)
++	}
++	if string(body) != string(payload) {
++		t.Fatalf("parsed payload = %q, want %q", string(body), string(payload))
++	}
++	if got := packet.Header("X-HOS-Transfer-Session-ID"); got != "sess-1" {
++		t.Fatalf("transfer session header = %q", got)
++	}
++}
++
++func TestUploadChunkInlineAckStillCompletesWaiter(t *testing.T) {
++	upSvc := NewService(DefaultServiceConfig(), nil)
++	upSvc.SetLocalNode(LocalNode{NodeID: "up", DeviceID: "31010900002000000001", SIPIP: "10.0.0.1", SIPPort: 5060, Transport: "udp", ContactHost: "10.0.0.1", ContactPort: 5060, PreferredTag: "up"})
++	downSvc := NewService(DefaultServiceConfig(), nil)
++	downSvc.SetLocalNode(LocalNode{NodeID: "down", DeviceID: "31010900002000000002", SIPIP: "10.0.0.2", SIPPort: 25060, Transport: "udp", ContactHost: "10.0.0.2", ContactPort: 25060, PreferredTag: "down"})
++	upProc := NewPacketProcessor(upSvc, nil)
++	downProc := NewPacketProcessor(downSvc, nil).WithTunnelExecution(&stubTunnelRequestHandler{controls: []gb28181profile.DeviceControl{{CmdType: "DeviceControl", TunnelStage: TunnelStageResponseEnd, StatusCode: 200, Headers: []gb28181profile.HeaderKV{{Key: "X-HOS-Transfer-Ack-Offset", Value: "12"}}}}}, noopTunnelSender{})
++	peer := PeerState{DeviceID: "31010900002000000002", RemoteAddr: "10.0.0.2:25060", CallbackAddr: "10.0.0.2:25060", Transport: "udp"}
++	requestID := "req-upload-inline"
++	waitCh, release, err := upSvc.RegisterResponseWaiter(requestID)
++	if err != nil {
++		t.Fatalf("RegisterResponseWaiter() error = %v", err)
++	}
++	defer release()
++	payload := []byte("hello-inline")
++	packet, err := upSvc.BuildTunnelPacket(peer, gb28181profile.DeviceControl{CmdType: "DeviceControl", RequestID: requestID, DeviceID: peer.DeviceID, RelatedCode: "map-up", Method: http.MethodPost, TunnelStage: "RequestUploadTransferChunk", BodyBase64: base64.StdEncoding.EncodeToString(payload), BodyContentType: "application/octet-stream", ContentLength: int64(len(payload)), BodyLength: int64(len(payload)), RequestMetadata: []gb28181profile.HeaderKV{{Key: "X-HOS-Transfer-Session-ID", Value: "sess-1"}, {Key: "X-HOS-Transfer-Offset", Value: "0"}, {Key: "X-HOS-Transfer-Length", Value: "12"}}})
++	if err != nil {
++		t.Fatalf("BuildTunnelPacket() error = %v", err)
++	}
++	responses, err := downProc.Handle(context.Background(), packet)
++	if err != nil {
++		t.Fatalf("downProc.Handle() error = %v", err)
++	}
++	if len(responses) != 1 {
++		t.Fatalf("len(responses) = %d, want 1", len(responses))
++	}
++	if _, err := upProc.Handle(context.Background(), responses[0]); err != nil {
++		t.Fatalf("upProc.Handle() error = %v", err)
++	}
++	select {
++	case control := <-waitCh:
++		if control.RequestID != requestID || control.TunnelStage != TunnelStageResponseEnd {
++			t.Fatalf("unexpected control %+v", control)
++		}
++		if got := getHeaderValue(control.Headers, "X-HOS-Transfer-Ack-Offset"); got != "12" {
++			t.Fatalf("ack offset = %q", got)
++		}
++	default:
++		t.Fatal("expected inline upload chunk ack to wake waiter")
++	}
++}
+
+--- /dev/null	2026-03-29 07:34:33.562192003 +0000
++++ /mnt/data/tmprepo/httpoversip/transport/io_runtime_request_scope_test.go	2026-03-29 07:37:35.946565498 +0000
+@@ -0,0 +1,54 @@
++package transport
++
++import (
++	"context"
++	"io"
++	"log/slog"
++	"testing"
++	"time"
++
++	"httpoversip/transport/channel"
++)
++
++type requestScopeSoftDropIO struct{ frames int }
++
++func (r *requestScopeSoftDropIO) Name() string                   { return "request-scope-soft-drop" }
++func (r *requestScopeSoftDropIO) Network() string                { return "udp" }
++func (r *requestScopeSoftDropIO) Open(ctx context.Context) error { return nil }
++func (r *requestScopeSoftDropIO) ReadFrame(ctx context.Context) (*channel.Frame, error) {
++	return nil, io.EOF
++}
++func (r *requestScopeSoftDropIO) WriteFrame(ctx context.Context, frame *channel.Frame) error {
++	r.frames++
++	return nil
++}
++func (r *requestScopeSoftDropIO) Close() error { return nil }
++
++func TestSendBatchTreatsMTUBudgetDropAsRequestScopedFailure(t *testing.T) {
++	eng := NewEngine()
++	opts := eng.ChannelOptions()
++	opts.Network = "udp"
++	opts.MTU = 160
++	opts.BoundaryAppendReserveBytes = 32
++	opts.SendBatchSize = 2
++	eng.SetChannelOptions(opts)
++	io := &requestScopeSoftDropIO{}
++	rt := NewIORuntime(eng, io, slog.Default())
++	rt.ctx = context.Background()
++	rt.sendCh = make(chan outboundPacket, 1)
++	rt.errCh = make(chan error, 1)
++	oversized := outboundPacket{ctx: context.Background(), packet: &Packet{Protocol: ProtocolRTP, Transport: "udp", Payload: make([]byte, 512), Deadline: time.Now().Add(time.Second)}}
++	good := outboundPacket{ctx: context.Background(), packet: &Packet{Protocol: ProtocolRTP, Transport: "udp", Payload: []byte{0x01, 0x02, 0x03}, Deadline: time.Now().Add(time.Second)}}
++	rt.sendCh <- good
++	if err := rt.sendBatch(0, oversized); err != nil {
++		t.Fatalf("sendBatch() error = %v", err)
++	}
++	if io.frames != 1 {
++		t.Fatalf("frames written = %d, want 1 surviving request", io.frames)
++	}
++	select {
++	case err := <-rt.errCh:
++		t.Fatalf("unexpected runtime error report: %v", err)
++	default:
++	}
++}
+

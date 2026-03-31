@@ -1,0 +1,7 @@
+{
+  "secure_boundary": true,
+  "download_max_parallel_per_device": 4,
+  "download_max_segment_parallel": 4,
+  "playback_max_parallel_per_device": 16,
+  "boundary_append_reserve_bytes": 256
+}

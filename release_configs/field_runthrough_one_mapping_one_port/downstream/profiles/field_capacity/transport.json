@@ -1,0 +1,11 @@
+{
+  "download_total_bitrate_bps": 2147483648,
+  "download_single_bitrate_bps": 67108864,
+  "playback_total_bitrate_bps": 2147483648,
+  "playback_single_bitrate_bps": 67108864,
+  "download_max_parallel_per_device": 256,
+  "playback_max_parallel_per_device": 256,
+  "playback_reorder_window": 1024,
+  "secure_boundary": true,
+  "boundary_append_reserve_bytes": 256
+}

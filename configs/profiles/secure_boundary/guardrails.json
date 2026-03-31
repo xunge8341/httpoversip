@@ -1,0 +1,5 @@
+{
+  "reject_loopback_target": true,
+  "startup_reachability_policy": "enforce",
+  "normalize_rules": {}
+}

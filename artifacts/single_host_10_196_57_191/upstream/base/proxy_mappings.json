@@ -1,0 +1,23 @@
+[
+  {
+    "id": "exp-lan-secure-http-16888",
+    "resource_code": "resource.lan.secure.http.16888",
+    "enabled": true,
+    "peer_node_id": "downstream-gateway-31010900002000000002",
+    "target_url": "",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "response_mode": "auto",
+    "request_strategy": "direct",
+    "connect_timeout_ms": 3000,
+    "request_timeout_ms": 180000,
+    "response_timeout_ms": 5000,
+    "max_request_body_mb": 8,
+    "max_inline_response_body_mb": 8,
+    "entrypoint": {
+      "listen": "10.196.57.191:16888"
+    }
+  }
+]

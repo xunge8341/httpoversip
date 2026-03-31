@@ -1,0 +1,5 @@
+[RUN] gb28181 false-success gate + explicit business-ack gate
+ok  	httpoversip/transport/gb28181	0.027s
+[RUN] proxy inline-ack integration + wire-budget gates
+ok  	httpoversip/transport/proxy	0.032s
+[PASS] v22 proxy mapping gates passed

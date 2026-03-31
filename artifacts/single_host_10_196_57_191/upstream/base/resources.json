@@ -1,0 +1,9 @@
+[
+  {
+    "id": "res-lan-secure-http-16888",
+    "resource_code": "resource.lan.secure.http.16888",
+    "name": "Same Host HTTP Mapping",
+    "enabled": true,
+    "description": "上级侧仅保留资源标识，实际执行在下级 10.196.57.191:80"
+  }
+]

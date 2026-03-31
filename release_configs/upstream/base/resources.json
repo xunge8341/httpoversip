@@ -1,0 +1,10 @@
+[
+  {
+    "id": "res-lab-http-001",
+    "resource_code": "lab.http.001",
+    "name": "Lab HTTP Resource",
+    "enabled": true,
+    "description": "上级仅保留资源标识；代理映射对外发布地址 38.120.3.138:8086",
+    "updated_at": "2026-03-28T00:00:00Z"
+  }
+]

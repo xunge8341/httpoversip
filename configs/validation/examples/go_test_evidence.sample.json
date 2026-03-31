@@ -1,0 +1,22 @@
+{
+  "passed": true,
+  "generated_from": "sample",
+  "suites": [
+    {
+      "name": "transport/proxy",
+      "passed": true
+    },
+    {
+      "name": "transport/budget",
+      "passed": true
+    },
+    {
+      "name": "gateway/api",
+      "passed": true
+    },
+    {
+      "name": "hostbuilder",
+      "passed": true
+    }
+  ]
+}

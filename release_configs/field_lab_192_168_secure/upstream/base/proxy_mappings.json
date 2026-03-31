@@ -1,0 +1,25 @@
+[
+  {
+    "id": "exp-lan-secure-http-16888",
+    "resource_code": "lan.secure.http.16888",
+    "enabled": true,
+    "peer_node_id": "downstream-gateway-31010900002000000002",
+    "target_url": "",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "response_mode": "auto",
+    "request_strategy": "direct",
+    "connect_timeout_ms": 3000,
+    "request_timeout_ms": 180000,
+    "response_timeout_ms": 5000,
+    "description": "上级安全边界入口映射；监听 192.168.137.43:16888，下级执行资源通过 resource_code 对应",
+    "updated_at": "2026-03-28T00:00:00Z",
+    "max_request_body_mb": 8,
+    "max_inline_response_body_mb": 8,
+    "entrypoint": {
+      "listen": "192.168.137.43:16888"
+    }
+  }
+]

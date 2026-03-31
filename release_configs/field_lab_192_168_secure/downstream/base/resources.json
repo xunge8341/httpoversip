@@ -1,0 +1,17 @@
+[
+  {
+    "id": "res-lan-secure-http-16888",
+    "resource_code": "lan.secure.http.16888",
+    "name": "LAN Secure HTTP Resource",
+    "enabled": true,
+    "description": "下级真实执行资源；本地资源地址 192.168.137.43:80",
+    "updated_at": "2026-03-28T00:00:00Z",
+    "target_url": "http://192.168.137.43:80",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "response_mode": "auto",
+    "publish_mode": "catalog"
+  }
+]

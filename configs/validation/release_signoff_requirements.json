@@ -1,0 +1,16 @@
+{
+  "required_gate_lanes": [
+    "download",
+    "playback"
+  ],
+  "required_rungs": [
+    50,
+    100
+  ],
+  "required_go_suites": [
+    "transport/proxy",
+    "transport/budget",
+    "gateway/api",
+    "hostbuilder"
+  ]
+}

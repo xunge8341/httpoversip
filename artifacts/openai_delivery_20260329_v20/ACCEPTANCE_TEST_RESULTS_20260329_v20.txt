@@ -1,0 +1,7 @@
+[1/3] gb28181 upload chunk wire + inline ack
+ok  	httpoversip/transport/gb28181	0.033s
+[2/3] proxy compact control and planner path regression
+ok  	httpoversip/transport/proxy	0.024s
+[3/3] transport request-scoped soft drop
+ok  	httpoversip/transport	0.017s
+[OK] plane separation + request-scope acceptance passed

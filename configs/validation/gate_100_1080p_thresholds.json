@@ -1,0 +1,31 @@
+{
+  "download": {
+    "summary_file": "ladder_summary.json",
+    "required_rungs": [
+      50,
+      100
+    ],
+    "min_success_rate": 0.99,
+    "max_failure_rate": 0.01,
+    "required_status_codes": [
+      200
+    ],
+    "min_average_throughput_bps": 4000000,
+    "max_first_byte_p95_ms": 5000
+  },
+  "playback": {
+    "summary_file": "playback_summary.json",
+    "required_rungs": [
+      50,
+      100
+    ],
+    "min_success_rate": 0.99,
+    "max_failure_rate": 0.01,
+    "required_status_codes": [
+      206
+    ],
+    "min_average_throughput_bps": 2000000,
+    "max_first_byte_p95_ms": 3000,
+    "min_partial_content_ok": 1
+  }
+}

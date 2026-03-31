@@ -1,0 +1,23 @@
+[
+  {
+    "id": "exp-camera-live-001",
+    "resource_code": "camera.live.001",
+    "enabled": true,
+    "peer_node_id": "peer-device-001",
+    "target_url": "http://192.0.2.10:18080",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "response_mode": "auto",
+    "request_strategy": "direct",
+    "connect_timeout_ms": 3000,
+    "request_timeout_ms": 15000,
+    "response_timeout_ms": 5000,
+    "description": "示例暴露入口",
+    "updated_at": "2026-03-27T00:00:00Z",
+    "max_request_body_bytes": 2097152,
+    "max_response_body_bytes": 2097152,
+    "max_inline_response_body": 1048576
+  }
+]

@@ -1,0 +1,22 @@
+[
+  {
+    "id": "mapping-capacity-download-001",
+    "resource_code": "capacity.download.001",
+    "enabled": true,
+    "peer_node_id": "gateway-downstream",
+    "target_url": "http://127.0.0.1:18081",
+    "methods": [
+      "GET"
+    ],
+    "response_mode": "auto",
+    "request_strategy": "direct",
+    "connect_timeout_ms": 3000,
+    "request_timeout_ms": 180000,
+    "response_timeout_ms": 5000,
+    "description": "现场吞吐验证入口：请求 /download/random 并通过 query 指定 bytes / rate_bps / chunk_bytes",
+    "updated_at": "2026-03-27T00:00:00Z",
+    "max_request_body_bytes": 1048576,
+    "max_response_body_bytes": 536870912,
+    "max_inline_response_body": 8388608
+  }
+]

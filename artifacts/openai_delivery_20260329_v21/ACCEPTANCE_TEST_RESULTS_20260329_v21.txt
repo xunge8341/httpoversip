@@ -1,0 +1,16 @@
+[1/4] gb28181 compact management response gate
+ok   httpoversip/transport/gb28181
+
+[2/4] proxy mapping transfer-chain gate
+ok   httpoversip/transport/proxy
+
+[3/4] transport request-scoped soft failure gate
+ok   httpoversip/transport
+
+[4/4] repository normalization gate
+ok   httpoversip/gateway/repository
+
+[OK] proxy mapping chain gate v21 passed
+
+Supplementary note:
+A wider non-gating stress test, TestServiceExecuteLargeObjectRangeStreamHundredConcurrentStrictBoundary, already fails on the untouched V20 baseline and was therefore not used as the acceptance gate for this rectification delivery.

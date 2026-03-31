@@ -1,0 +1,15 @@
+{
+  "title": "httpoversip transport overview",
+  "panels": [
+    {
+      "type": "timeseries",
+      "title": "Ingress Packets",
+      "targets": [{"expr": "rate(httpoversip_transport_ingress_total[1m])"}]
+    },
+    {
+      "type": "timeseries",
+      "title": "Drops",
+      "targets": [{"expr": "rate(httpoversip_transport_drop_total[1m])"}]
+    }
+  ]
+}

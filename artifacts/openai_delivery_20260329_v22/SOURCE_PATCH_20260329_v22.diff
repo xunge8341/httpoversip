@@ -1,0 +1,482 @@
+diff -ruN /tmp/r1_base/httpoversip/artifacts/openai_delivery_20260329_v22/ACCEPTANCE_REPORT_20260329_v22.md /tmp/r1/httpoversip/artifacts/openai_delivery_20260329_v22/ACCEPTANCE_REPORT_20260329_v22.md
+--- /tmp/r1_base/httpoversip/artifacts/openai_delivery_20260329_v22/ACCEPTANCE_REPORT_20260329_v22.md	1970-01-01 00:00:00.000000000 +0000
++++ /tmp/r1/httpoversip/artifacts/openai_delivery_20260329_v22/ACCEPTANCE_REPORT_20260329_v22.md	2026-03-29 08:41:28.333998579 +0000
+@@ -0,0 +1,50 @@
++# 代理映射独立验收报告（V22）
++
++## 1. 验收范围
++本轮独立验收聚焦三件事：
++
++1. **伪成功门禁**：普通 SIP `200 OK` 不能唤醒业务 waiter；
++2. **显式业务 ACK 门禁**：只有带 ACK 标记的 SIP 响应才能完成 waiter；
++3. **代理映射链路门禁**：transfer open/close 继续走 inline ACK，并且满足 secure-boundary wire budget。
++
++## 2. 验收方法
++统一通过 `scripts/acceptance/verify_proxy_mapping_v22.sh` 执行，环境变量限制为：
++
++- `GOMAXPROCS=1`
++- `GOGC=20`
++- `GOMEMLIMIT=512MiB`
++
++目的：在当前容器资源约束下稳定完成回归编译和执行。
++
++## 3. 验收项与结果
++
++| 验收项 | 测试方法 | 测试用例 / 命令 | 结果 |
++|---|---|---|---|
++| 普通 SIP 200 不得伪造业务成功 | 构造不带 ACK 标记的 SIP 200 | `TestSynthesizeControlAckFromSIPResponseRequiresExplicitAckMarker` | 通过 |
++| 普通 SIP 200 不得唤醒 waiter | 构造带 request-id/stage/status 但无 ACK 标记的响应 | `TestPacketProcessorDoesNotWakeWaiterFromGenericSIPSuccessResponse` | 通过 |
++| 显式业务 ACK 能完成 waiter | 构造带 ACK 标记的业务响应 | `TestPacketProcessorSynthesizesControlFromSIPAckResponse` | 通过 |
++| transfer-management 可直接 inline ACK | packet processor 集成链路 | `TestPacketProcessorInlinesTransferManagementAckIntoSIPResponse` / `TestSIPAckChainCompletesWaiterWithoutExtraMessagePacket` | 通过 |
++| open/close 只走一个 SIP 响应 | proxy + packet processor 集成 | `TestPacketProcessorUsesOnlySIPResponseForTransferManagementAck` | 通过 |
++| compact management response 满足边界预算 | wire size 校验 | `TestCompactTransferManagementResponseFitsSecureBoundaryBudget` | 通过 |
++| transfer-open header-only on-wire | 头部紧缩校验 | `TestTransferOpenRequestUsesHeaderOnlyWirePayload` | 通过 |
++| transfer-open 请求仍满足 secure-boundary budget | wire size 校验 | `TestTransferOpenRequestFitsSecureBoundaryBudget` | 通过 |
++
++## 4. 实际验收输出
++本次脚本执行输出如下（详见同目录验收结果文本）：
++
++- `[RUN] gb28181 false-success gate + explicit business-ack gate`
++- `ok   httpoversip/transport/gb28181`
++- `[RUN] proxy inline-ack integration + wire-budget gates`
++- `ok   httpoversip/transport/proxy`
++- `[PASS] v22 proxy mapping gates passed`
++
++## 5. 验收结论
++独立验收通过。
++
++V22 证明了下面三点已经成立：
++
++1. 上游不会再把普通 SIP 层成功误判为代理映射业务成功；
++2. 代理映射成功必须依赖显式业务 ACK；
++3. transfer-management 的 inline ACK 和 wire-budget 门禁仍然有效。
++
++因此，本轮交付可作为后续现场联调 / 长稳验证的新基线版本。
+diff -ruN /tmp/r1_base/httpoversip/artifacts/openai_delivery_20260329_v22/ACCEPTANCE_TEST_RESULTS_20260329_v22.txt /tmp/r1/httpoversip/artifacts/openai_delivery_20260329_v22/ACCEPTANCE_TEST_RESULTS_20260329_v22.txt
+--- /tmp/r1_base/httpoversip/artifacts/openai_delivery_20260329_v22/ACCEPTANCE_TEST_RESULTS_20260329_v22.txt	1970-01-01 00:00:00.000000000 +0000
++++ /tmp/r1/httpoversip/artifacts/openai_delivery_20260329_v22/ACCEPTANCE_TEST_RESULTS_20260329_v22.txt	2026-03-29 08:40:03.774259241 +0000
+@@ -0,0 +1,5 @@
++[RUN] gb28181 false-success gate + explicit business-ack gate
++ok  	httpoversip/transport/gb28181	0.027s
++[RUN] proxy inline-ack integration + wire-budget gates
++ok  	httpoversip/transport/proxy	0.032s
++[PASS] v22 proxy mapping gates passed
+diff -ruN /tmp/r1_base/httpoversip/artifacts/openai_delivery_20260329_v22/RECTIFICATION_REPORT_20260329_v22.md /tmp/r1/httpoversip/artifacts/openai_delivery_20260329_v22/RECTIFICATION_REPORT_20260329_v22.md
+--- /tmp/r1_base/httpoversip/artifacts/openai_delivery_20260329_v22/RECTIFICATION_REPORT_20260329_v22.md	1970-01-01 00:00:00.000000000 +0000
++++ /tmp/r1/httpoversip/artifacts/openai_delivery_20260329_v22/RECTIFICATION_REPORT_20260329_v22.md	2026-03-29 08:41:28.324294269 +0000
+@@ -0,0 +1,92 @@
++# 代理映射整改报告（V22）
++
++## 1. 结论
++本次整改不再停留在 MTU 现象层，而是直接修复“**伪成功判定**”根因：
++
++- 下游真实业务 `ResponseEnd` 可能因 `mtu_budget` 被丢弃；
++- 上游此前会把普通 SIP `200 OK` 错判成业务成功；
++- 结果就是日志中出现 `forward_succeeded`，但代理映射实际并未走通。
++
++V22 将“传输层成功”和“业务层成功”彻底拆开：**只有显式业务 ACK 才能完成 waiter / forward**。
++
++## 2. 日志根因复盘
++结合本轮上下游日志，可归纳为：
++
++1. 上游 `mapping ingress planned`、`prepare_forward`、`build_tunnel_plan` 已成立，说明 mapping 发现不是主问题。
++2. 下游 `inbound_tunnel_request_received` 已收到 `RequestTransferOpen/Close`，说明代理映射控制请求已到达目标处理器。
++3. 下游 `control_request_completed` 之后仍出现 `transport egress packet dropped ... mtu_budget failed`，说明真实业务回程 ACK 仍可能丢包。
++4. 上游却在收到 SIP `200 OK` 后直接 `proxy tunnel plan executed` / `forward_succeeded`，这就是伪成功。
++
++## 3. 本次整改项
++
++### 整改项 A：移除普通 SIP 200 的默认业务成功语义
++**整改内容**
++- 删除 `decorateSuccessResponse()` 对普通 SIP 响应的默认 `ResponseEnd` / `StatusCode` 装饰；
++- 普通 SIP `200 OK` 仅代表“对端 SIP 栈接收成功”，不再天然代表“业务控制面完成”。
++
++**对应文件**
++- `transport/gb28181/packet_processor.go`
++
++**测试方法**
++- 构造一个带有 request-id / stage / status 的普通 SIP `200 OK`，但不带 ACK 标记；
++- 验证 `synthesizeControlAckFromSIPResponse()` 不再把它合成为业务 `ResponseEnd`；
++- 验证 waiter 不会被这种普通 SIP 成功响应唤醒。
++
++**测试用例**
++- `TestSynthesizeControlAckFromSIPResponseRequiresExplicitAckMarker`
++- `TestPacketProcessorDoesNotWakeWaiterFromGenericSIPSuccessResponse`
++
++### 整改项 B：显式业务 ACK 必须带独立 ACK 标记
++**整改内容**
++- 为 inline 业务 ACK 增加显式标记头：`X-HC-A: 1`；
++- 只有带此标记、且带明确 `request-id` / `stage` 的 SIP 响应，才允许完成 waiter。
++
++**对应文件**
++- `transport/gb28181/control_wire_headers.go`
++- `transport/gb28181/packet_processor.go`
++
++**测试方法**
++- 构造带 ACK 标记的 SIP 响应，验证可合成为业务 `ResponseEnd`；
++- 构造真实 transfer-management inline ACK 链路，验证 waiter 被正常唤醒。
++
++**测试用例**
++- `TestPacketProcessorSynthesizesControlFromSIPAckResponse`
++- `TestPacketProcessorInlinesTransferManagementAckIntoSIPResponse`
++- `TestSIPAckChainCompletesWaiterWithoutExtraMessagePacket`
++
++### 整改项 C：代理映射 transfer-management 仍须优先 inline ACK
++**整改内容**
++- 保持 `RequestTransferOpen/Close` 优先走 `sip_response_ack`；
++- 避免再次退回额外 MESSAGE 回包；
++- 继续保留 compact/header-only 约束，防止控制链路再次膨胀。
++
++**对应文件**
++- `transport/proxy/inline_ack_packet_processor_integration_test.go`
++- `transport/proxy/strict_boundary_wire_budget_test.go`
++- `scripts/acceptance/verify_proxy_mapping_v22.sh`
++- `scripts/acceptance/verify_proxy_mapping_v22.ps1`
++
++**测试方法**
++- 真实 packet processor + inbound handler 集成测试；
++- 验证 open/close 均只返回一个 SIP 响应，不再附带额外 MESSAGE；
++- 验证 transfer-open 仍满足 secure-boundary wire budget。
++
++**测试用例**
++- `TestPacketProcessorUsesOnlySIPResponseForTransferManagementAck`
++- `TestCompactTransferManagementResponseFitsSecureBoundaryBudget`
++- `TestTransferOpenRequestFitsSecureBoundaryBudget`
++- `TestTransferOpenRequestUsesHeaderOnlyWirePayload`
++
++## 4. 交付物
++- 修复源码包：`httpoversip_chain_fix_v22_proxy_mapping_false_success_fix.zip`
++- 整改报告：`RECTIFICATION_REPORT_20260329_v22.md`
++- 验收报告：`ACCEPTANCE_REPORT_20260329_v22.md`
++- 验收结果：`ACCEPTANCE_TEST_RESULTS_20260329_v22.txt`
++- 差异补丁：`SOURCE_PATCH_20260329_v22.diff`
++
++## 5. 最终判定
++V22 这次整改的关键不是“让日志更好看”，而是**把成功判定条件拉正**：
++
++- 普通 SIP `200 OK` 不再伪造业务成功；
++- 只有显式业务 ACK 才能让代理映射 forward 成功；
++- 代理映射链路后续若仍失败，将真实暴露为请求失败，而不是伪成功。
+diff -ruN /tmp/r1_base/httpoversip/artifacts/openai_delivery_20260329_v22/SOURCE_PATCH_20260329_v22.diff /tmp/r1/httpoversip/artifacts/openai_delivery_20260329_v22/SOURCE_PATCH_20260329_v22.diff
+--- /tmp/r1_base/httpoversip/artifacts/openai_delivery_20260329_v22/SOURCE_PATCH_20260329_v22.diff	1970-01-01 00:00:00.000000000 +0000
++++ /tmp/r1/httpoversip/artifacts/openai_delivery_20260329_v22/SOURCE_PATCH_20260329_v22.diff	2026-03-29 08:41:28.358498839 +0000
+@@ -0,0 +1,159 @@
++diff -ruN /tmp/r1_base/httpoversip/artifacts/openai_delivery_20260329_v22/ACCEPTANCE_REPORT_20260329_v22.md /tmp/r1/httpoversip/artifacts/openai_delivery_20260329_v22/ACCEPTANCE_REPORT_20260329_v22.md
++--- /tmp/r1_base/httpoversip/artifacts/openai_delivery_20260329_v22/ACCEPTANCE_REPORT_20260329_v22.md	1970-01-01 00:00:00.000000000 +0000
+++++ /tmp/r1/httpoversip/artifacts/openai_delivery_20260329_v22/ACCEPTANCE_REPORT_20260329_v22.md	2026-03-29 08:41:28.333998579 +0000
++@@ -0,0 +1,50 @@
+++# 代理映射独立验收报告（V22）
+++
+++## 1. 验收范围
+++本轮独立验收聚焦三件事：
+++
+++1. **伪成功门禁**：普通 SIP `200 OK` 不能唤醒业务 waiter；
+++2. **显式业务 ACK 门禁**：只有带 ACK 标记的 SIP 响应才能完成 waiter；
+++3. **代理映射链路门禁**：transfer open/close 继续走 inline ACK，并且满足 secure-boundary wire budget。
+++
+++## 2. 验收方法
+++统一通过 `scripts/acceptance/verify_proxy_mapping_v22.sh` 执行，环境变量限制为：
+++
+++- `GOMAXPROCS=1`
+++- `GOGC=20`
+++- `GOMEMLIMIT=512MiB`
+++
+++目的：在当前容器资源约束下稳定完成回归编译和执行。
+++
+++## 3. 验收项与结果
+++
+++| 验收项 | 测试方法 | 测试用例 / 命令 | 结果 |
+++|---|---|---|---|
+++| 普通 SIP 200 不得伪造业务成功 | 构造不带 ACK 标记的 SIP 200 | `TestSynthesizeControlAckFromSIPResponseRequiresExplicitAckMarker` | 通过 |
+++| 普通 SIP 200 不得唤醒 waiter | 构造带 request-id/stage/status 但无 ACK 标记的响应 | `TestPacketProcessorDoesNotWakeWaiterFromGenericSIPSuccessResponse` | 通过 |
+++| 显式业务 ACK 能完成 waiter | 构造带 ACK 标记的业务响应 | `TestPacketProcessorSynthesizesControlFromSIPAckResponse` | 通过 |
+++| transfer-management 可直接 inline ACK | packet processor 集成链路 | `TestPacketProcessorInlinesTransferManagementAckIntoSIPResponse` / `TestSIPAckChainCompletesWaiterWithoutExtraMessagePacket` | 通过 |
+++| open/close 只走一个 SIP 响应 | proxy + packet processor 集成 | `TestPacketProcessorUsesOnlySIPResponseForTransferManagementAck` | 通过 |
+++| compact management response 满足边界预算 | wire size 校验 | `TestCompactTransferManagementResponseFitsSecureBoundaryBudget` | 通过 |
+++| transfer-open header-only on-wire | 头部紧缩校验 | `TestTransferOpenRequestUsesHeaderOnlyWirePayload` | 通过 |
+++| transfer-open 请求仍满足 secure-boundary budget | wire size 校验 | `TestTransferOpenRequestFitsSecureBoundaryBudget` | 通过 |
+++
+++## 4. 实际验收输出
+++本次脚本执行输出如下（详见同目录验收结果文本）：
+++
+++- `[RUN] gb28181 false-success gate + explicit business-ack gate`
+++- `ok   httpoversip/transport/gb28181`
+++- `[RUN] proxy inline-ack integration + wire-budget gates`
+++- `ok   httpoversip/transport/proxy`
+++- `[PASS] v22 proxy mapping gates passed`
+++
+++## 5. 验收结论
+++独立验收通过。
+++
+++V22 证明了下面三点已经成立：
+++
+++1. 上游不会再把普通 SIP 层成功误判为代理映射业务成功；
+++2. 代理映射成功必须依赖显式业务 ACK；
+++3. transfer-management 的 inline ACK 和 wire-budget 门禁仍然有效。
+++
+++因此，本轮交付可作为后续现场联调 / 长稳验证的新基线版本。
++diff -ruN /tmp/r1_base/httpoversip/artifacts/openai_delivery_20260329_v22/ACCEPTANCE_TEST_RESULTS_20260329_v22.txt /tmp/r1/httpoversip/artifacts/openai_delivery_20260329_v22/ACCEPTANCE_TEST_RESULTS_20260329_v22.txt
++--- /tmp/r1_base/httpoversip/artifacts/openai_delivery_20260329_v22/ACCEPTANCE_TEST_RESULTS_20260329_v22.txt	1970-01-01 00:00:00.000000000 +0000
+++++ /tmp/r1/httpoversip/artifacts/openai_delivery_20260329_v22/ACCEPTANCE_TEST_RESULTS_20260329_v22.txt	2026-03-29 08:40:03.774259241 +0000
++@@ -0,0 +1,5 @@
+++[RUN] gb28181 false-success gate + explicit business-ack gate
+++ok  	httpoversip/transport/gb28181	0.027s
+++[RUN] proxy inline-ack integration + wire-budget gates
+++ok  	httpoversip/transport/proxy	0.032s
+++[PASS] v22 proxy mapping gates passed
++diff -ruN /tmp/r1_base/httpoversip/artifacts/openai_delivery_20260329_v22/RECTIFICATION_REPORT_20260329_v22.md /tmp/r1/httpoversip/artifacts/openai_delivery_20260329_v22/RECTIFICATION_REPORT_20260329_v22.md
++--- /tmp/r1_base/httpoversip/artifacts/openai_delivery_20260329_v22/RECTIFICATION_REPORT_20260329_v22.md	1970-01-01 00:00:00.000000000 +0000
+++++ /tmp/r1/httpoversip/artifacts/openai_delivery_20260329_v22/RECTIFICATION_REPORT_20260329_v22.md	2026-03-29 08:41:28.324294269 +0000
++@@ -0,0 +1,92 @@
+++# 代理映射整改报告（V22）
+++
+++## 1. 结论
+++本次整改不再停留在 MTU 现象层，而是直接修复“**伪成功判定**”根因：
+++
+++- 下游真实业务 `ResponseEnd` 可能因 `mtu_budget` 被丢弃；
+++- 上游此前会把普通 SIP `200 OK` 错判成业务成功；
+++- 结果就是日志中出现 `forward_succeeded`，但代理映射实际并未走通。
+++
+++V22 将“传输层成功”和“业务层成功”彻底拆开：**只有显式业务 ACK 才能完成 waiter / forward**。
+++
+++## 2. 日志根因复盘
+++结合本轮上下游日志，可归纳为：
+++
+++1. 上游 `mapping ingress planned`、`prepare_forward`、`build_tunnel_plan` 已成立，说明 mapping 发现不是主问题。
+++2. 下游 `inbound_tunnel_request_received` 已收到 `RequestTransferOpen/Close`，说明代理映射控制请求已到达目标处理器。
+++3. 下游 `control_request_completed` 之后仍出现 `transport egress packet dropped ... mtu_budget failed`，说明真实业务回程 ACK 仍可能丢包。
+++4. 上游却在收到 SIP `200 OK` 后直接 `proxy tunnel plan executed` / `forward_succeeded`，这就是伪成功。
+++
+++## 3. 本次整改项
+++
+++### 整改项 A：移除普通 SIP 200 的默认业务成功语义
+++**整改内容**
+++- 删除 `decorateSuccessResponse()` 对普通 SIP 响应的默认 `ResponseEnd` / `StatusCode` 装饰；
+++- 普通 SIP `200 OK` 仅代表“对端 SIP 栈接收成功”，不再天然代表“业务控制面完成”。
+++
+++**对应文件**
+++- `transport/gb28181/packet_processor.go`
+++
+++**测试方法**
+++- 构造一个带有 request-id / stage / status 的普通 SIP `200 OK`，但不带 ACK 标记；
+++- 验证 `synthesizeControlAckFromSIPResponse()` 不再把它合成为业务 `ResponseEnd`；
+++- 验证 waiter 不会被这种普通 SIP 成功响应唤醒。
+++
+++**测试用例**
+++- `TestSynthesizeControlAckFromSIPResponseRequiresExplicitAckMarker`
+++- `TestPacketProcessorDoesNotWakeWaiterFromGenericSIPSuccessResponse`
+++
+++### 整改项 B：显式业务 ACK 必须带独立 ACK 标记
+++**整改内容**
+++- 为 inline 业务 ACK 增加显式标记头：`X-HC-A: 1`；
+++- 只有带此标记、且带明确 `request-id` / `stage` 的 SIP 响应，才允许完成 waiter。
+++
+++**对应文件**
+++- `transport/gb28181/control_wire_headers.go`
+++- `transport/gb28181/packet_processor.go`
+++
+++**测试方法**
+++- 构造带 ACK 标记的 SIP 响应，验证可合成为业务 `ResponseEnd`；
+++- 构造真实 transfer-management inline ACK 链路，验证 waiter 被正常唤醒。
+++
+++**测试用例**
+++- `TestPacketProcessorSynthesizesControlFromSIPAckResponse`
+++- `TestPacketProcessorInlinesTransferManagementAckIntoSIPResponse`
+++- `TestSIPAckChainCompletesWaiterWithoutExtraMessagePacket`
+++
+++### 整改项 C：代理映射 transfer-management 仍须优先 inline ACK
+++**整改内容**
+++- 保持 `RequestTransferOpen/Close` 优先走 `sip_response_ack`；
+++- 避免再次退回额外 MESSAGE 回包；
+++- 继续保留 compact/header-only 约束，防止控制链路再次膨胀。
+++
+++**对应文件**
+++- `transport/proxy/inline_ack_packet_processor_integration_test.go`
+++- `transport/proxy/strict_boundary_wire_budget_test.go`
+++- `scripts/acceptance/verify_proxy_mapping_v22.sh`
+++- `scripts/acceptance/verify_proxy_mapping_v22.ps1`
+++
+++**测试方法**
+++- 真实 packet processor + inbound handler 集成测试；
+++- 验证 open/close 均只返回一个 SIP 响应，不再附带额外 MESSAGE；
+++- 验证 transfer-open 仍满足 secure-boundary wire budget。
+++
+++**测试用例**
+++- `TestPacketProcessorUsesOnlySIPResponseForTransferManagementAck`
+++- `TestCompactTransferManagementResponseFitsSecureBoundaryBudget`
+++- `TestTransferOpenRequestFitsSecureBoundaryBudget`
+++- `TestTransferOpenRequestUsesHeaderOnlyWirePayload`
+++
+++## 4. 交付物
+++- 修复源码包：`httpoversip_chain_fix_v22_proxy_mapping_false_success_fix.zip`
+++- 整改报告：`RECTIFICATION_REPORT_20260329_v22.md`
+++- 验收报告：`ACCEPTANCE_REPORT_20260329_v22.md`
+++- 验收结果：`ACCEPTANCE_TEST_RESULTS_20260329_v22.txt`
+++- 差异补丁：`SOURCE_PATCH_20260329_v22.diff`
+++
+++## 5. 最终判定
+++V22 这次整改的关键不是“让日志更好看”，而是**把成功判定条件拉正**：
+++
+++- 普通 SIP `200 OK` 不再伪造业务成功；
+++- 只有显式业务 ACK 才能让代理映射 forward 成功；
+++- 代理映射链路后续若仍失败，将真实暴露为请求失败，而不是伪成功。
+diff -ruN /tmp/r1_base/httpoversip/scripts/acceptance/verify_proxy_mapping_v22.ps1 /tmp/r1/httpoversip/scripts/acceptance/verify_proxy_mapping_v22.ps1
+--- /tmp/r1_base/httpoversip/scripts/acceptance/verify_proxy_mapping_v22.ps1	1970-01-01 00:00:00.000000000 +0000
++++ /tmp/r1/httpoversip/scripts/acceptance/verify_proxy_mapping_v22.ps1	2026-03-29 08:39:22.403486039 +0000
+@@ -0,0 +1,14 @@
++$ErrorActionPreference = "Stop"
++$env:GOMAXPROCS = "1"
++$env:GOGC = "20"
++$env:GOMEMLIMIT = "512MiB"
++
++Write-Host "[RUN] gb28181 false-success gate + explicit business-ack gate"
++go test ./transport/gb28181 -run 'TestPacketProcessor(SynthesizesControlFromSIPAckResponse|DoesNotWakeWaiterFromGenericSIPSuccessResponse|InlinesTransferManagementAckIntoSIPResponse)|TestSynthesizeControlAckFromSIPResponseRequiresExplicitAckMarker|TestSIPAckChainCompletesWaiterWithoutExtraMessagePacket' -count=1 -vet=off -p 1
++if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
++
++Write-Host "[RUN] proxy inline-ack integration + wire-budget gates"
++go test ./transport/proxy -run 'TestPacketProcessorUsesOnlySIPResponseForTransferManagementAck|TestCompactTransferManagementResponseFitsSecureBoundaryBudget|TestTransferOpenRequestFitsSecureBoundaryBudget|TestTransferOpenRequestUsesHeaderOnlyWirePayload' -count=1 -vet=off -p 1
++if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
++
++Write-Host "[PASS] v22 proxy mapping gates passed"
+diff -ruN /tmp/r1_base/httpoversip/scripts/acceptance/verify_proxy_mapping_v22.sh /tmp/r1/httpoversip/scripts/acceptance/verify_proxy_mapping_v22.sh
+--- /tmp/r1_base/httpoversip/scripts/acceptance/verify_proxy_mapping_v22.sh	1970-01-01 00:00:00.000000000 +0000
++++ /tmp/r1/httpoversip/scripts/acceptance/verify_proxy_mapping_v22.sh	2026-03-29 08:39:22.385552991 +0000
+@@ -0,0 +1,19 @@
++#!/usr/bin/env bash
++set -euo pipefail
++export GOMAXPROCS=1
++export GOGC=20
++export GOMEMLIMIT=512MiB
++
++run() {
++  echo "[RUN] $1"
++  shift
++  "$@"
++}
++
++run "gb28181 false-success gate + explicit business-ack gate" \
++  go test ./transport/gb28181 -run 'TestPacketProcessor(SynthesizesControlFromSIPAckResponse|DoesNotWakeWaiterFromGenericSIPSuccessResponse|InlinesTransferManagementAckIntoSIPResponse)|TestSynthesizeControlAckFromSIPResponseRequiresExplicitAckMarker|TestSIPAckChainCompletesWaiterWithoutExtraMessagePacket' -count=1 -vet=off -p 1
++
++run "proxy inline-ack integration + wire-budget gates" \
++  go test ./transport/proxy -run 'TestPacketProcessorUsesOnlySIPResponseForTransferManagementAck|TestCompactTransferManagementResponseFitsSecureBoundaryBudget|TestTransferOpenRequestFitsSecureBoundaryBudget|TestTransferOpenRequestUsesHeaderOnlyWirePayload' -count=1 -vet=off -p 1
++
++echo "[PASS] v22 proxy mapping gates passed"
+diff -ruN /tmp/r1_base/httpoversip/transport/gb28181/control_wire_headers.go /tmp/r1/httpoversip/transport/gb28181/control_wire_headers.go
+--- /tmp/r1_base/httpoversip/transport/gb28181/control_wire_headers.go	2026-03-29 08:41:28.157215548 +0000
++++ /tmp/r1/httpoversip/transport/gb28181/control_wire_headers.go	2026-03-29 08:38:15.943497246 +0000
+@@ -30,6 +30,8 @@
+ 	legacyControlRelatedCodeHeader  = "X-HOS-Control-Related-Code"
+ 	legacyControlIntentIDHeader     = "X-HOS-Control-Intent-ID"
+ 	legacyControlResponseModeHeader = "X-HOS-Control-Response-Mode"
++	controlAckMarkerHeader          = "X-HC-A"
++	legacyControlAckMarkerHeader    = "X-HOS-Control-Ack"
+ 
+ 	controlAckStageHeader      = controlStageHeader
+ 	controlAckRequestIDHeader  = controlRequestIDHeader
+diff -ruN /tmp/r1_base/httpoversip/transport/gb28181/packet_processor.go /tmp/r1/httpoversip/transport/gb28181/packet_processor.go
+--- /tmp/r1_base/httpoversip/transport/gb28181/packet_processor.go	2026-03-29 08:41:28.150620838 +0000
++++ /tmp/r1/httpoversip/transport/gb28181/packet_processor.go	2026-03-29 08:38:15.945349174 +0000
+@@ -316,8 +316,6 @@
+ 	response.Headers["Server"] = []string{serverHeader(local)}
+ 	if reqID := strings.TrimSpace(getControlHeader(request, controlRequestIDHeader, legacyControlRequestIDHeader)); reqID != "" {
+ 		setControlHeader(response, controlRequestIDHeader, legacyControlRequestIDHeader, reqID)
+-		setControlHeader(response, controlStageHeader, legacyControlStageHeader, TunnelStageResponseEnd)
+-		setControlHeader(response, controlStatusCodeHeader, legacyControlStatusCodeHeader, "200")
+ 	}
+ 	switch strings.ToUpper(strings.TrimSpace(method)) {
+ 	case "REGISTER":
+@@ -652,6 +650,7 @@
+ 	packet.EnsureInitialized()
+ 	setControlHeader(packet, controlStageHeader, legacyControlStageHeader, control.TunnelStage)
+ 	setControlHeader(packet, controlRequestIDHeader, legacyControlRequestIDHeader, control.RequestID)
++	setControlHeader(packet, controlAckMarkerHeader, legacyControlAckMarkerHeader, "1")
+ 	statusCode := control.StatusCode
+ 	if statusCode <= 0 {
+ 		statusCode = 200
+@@ -674,13 +673,12 @@
+ 	if packet == nil {
+ 		return gb28181profile.DeviceControl{}, false
+ 	}
+-	stage := strings.TrimSpace(getControlHeader(packet, controlStageHeader, legacyControlStageHeader))
+-	requestID := firstNonEmpty(strings.TrimSpace(getControlHeader(packet, controlRequestIDHeader, legacyControlRequestIDHeader)), firstNonEmpty(packet.Header("Call-ID"), transport.AttrString(packet.Attrs, transport.AttrSessionID), packet.SessionID))
+-	if stage == "" {
+-		if inferred := inferTransferManagementStage(packet); inferred != "" {
+-			stage = TunnelStageResponseEnd
+-		}
++	ackMarker := strings.ToLower(strings.TrimSpace(getControlHeader(packet, controlAckMarkerHeader, legacyControlAckMarkerHeader)))
++	if ackMarker != "1" && ackMarker != "true" && ackMarker != "yes" && ackMarker != "ack" {
++		return gb28181profile.DeviceControl{}, false
+ 	}
++	stage := strings.TrimSpace(getControlHeader(packet, controlStageHeader, legacyControlStageHeader))
++	requestID := strings.TrimSpace(getControlHeader(packet, controlRequestIDHeader, legacyControlRequestIDHeader))
+ 	if stage == "" || requestID == "" {
+ 		return gb28181profile.DeviceControl{}, false
+ 	}
+diff -ruN /tmp/r1_base/httpoversip/transport/gb28181/packet_processor_test.go /tmp/r1/httpoversip/transport/gb28181/packet_processor_test.go
+--- /tmp/r1_base/httpoversip/transport/gb28181/packet_processor_test.go	2026-03-29 08:41:28.151047047 +0000
++++ /tmp/r1/httpoversip/transport/gb28181/packet_processor_test.go	2026-03-29 08:38:15.946357329 +0000
+@@ -246,6 +246,7 @@
+ 	packet := &transport.Packet{Protocol: transport.ProtocolSIP, Codec: transport.CodecSIP, Profile: transport.ProfileGB28181, PeerAddr: "192.168.137.1:5060", Headers: map[string][]string{
+ 		"Call-ID":                     {"req-open-2"},
+ 		"CSeq":                        {"1 MESSAGE"},
++		controlAckMarkerHeader:        {"1"},
+ 		controlAckStageHeader:         {TunnelStageResponseEnd},
+ 		controlAckRequestIDHeader:     {"req-open-2"},
+ 		controlAckStatusCodeHeader:    {"200"},
+@@ -282,13 +283,35 @@
+ 	}
+ }
+ 
+-func TestSynthesizeControlAckFromSIPResponseFallsBackToCallID(t *testing.T) {
+-	packet := &transport.Packet{Protocol: transport.ProtocolSIP, Codec: transport.CodecSIP, Profile: transport.ProfileGB28181, Headers: map[string][]string{"Call-ID": {"exp-lan-secure-http-16888-get-1774754120435232300-2-xfer-open"}, "CSeq": {"1 MESSAGE"}}, Attrs: map[string]any{transport.AttrMessageType: "response", transport.AttrMethod: "MESSAGE", transport.AttrStatusCode: 200}}
+-	control, ok := synthesizeControlAckFromSIPResponse(packet)
+-	if !ok {
+-		t.Fatal("expected synthesized control ack")
++func TestSynthesizeControlAckFromSIPResponseRequiresExplicitAckMarker(t *testing.T) {
++	packet := &transport.Packet{Protocol: transport.ProtocolSIP, Codec: transport.CodecSIP, Profile: transport.ProfileGB28181, Headers: map[string][]string{"Call-ID": {"exp-lan-secure-http-16888-get-1774754120435232300-2-xfer-open"}, "CSeq": {"1 MESSAGE"}, controlAckStageHeader: {TunnelStageResponseEnd}, controlAckRequestIDHeader: {"exp-lan-secure-http-16888-get-1774754120435232300-2-xfer-open"}, controlAckStatusCodeHeader: {"200"}}, Attrs: map[string]any{transport.AttrMessageType: "response", transport.AttrMethod: "MESSAGE", transport.AttrStatusCode: 200}}
++	if control, ok := synthesizeControlAckFromSIPResponse(packet); ok {
++		t.Fatalf("expected generic SIP 200 without ack marker to be ignored, got %+v", control)
+ 	}
+-	if control.RequestID != "exp-lan-secure-http-16888-get-1774754120435232300-2-xfer-open" || control.TunnelStage != TunnelStageResponseEnd {
+-		t.Fatalf("unexpected control %+v", control)
++}
++
++func TestPacketProcessorDoesNotWakeWaiterFromGenericSIPSuccessResponse(t *testing.T) {
++	service := NewService(DefaultServiceConfig(), nil)
++	ch, release, err := service.RegisterResponseWaiter("req-open-generic")
++	if err != nil {
++		t.Fatalf("RegisterResponseWaiter() error = %v", err)
++	}
++	defer release()
++	processor := NewPacketProcessor(service, nil)
++	packet := &transport.Packet{Protocol: transport.ProtocolSIP, Codec: transport.CodecSIP, Profile: transport.ProfileGB28181, PeerAddr: "192.168.137.1:5060", Headers: map[string][]string{
++		"Call-ID":                  {"req-open-generic"},
++		"CSeq":                     {"1 MESSAGE"},
++		controlAckStageHeader:      {TunnelStageResponseEnd},
++		controlAckRequestIDHeader:  {"req-open-generic"},
++		controlAckStatusCodeHeader: {"200"},
++	}, Attrs: map[string]any{transport.AttrMessageType: "response", transport.AttrMethod: "MESSAGE", transport.AttrStatusCode: 200, transport.AttrGB28181: gb28181profile.Meta{MessageType: "response", Method: "MESSAGE", StatusCode: 200}}}
++	packet.EnsureInitialized()
++	if _, err := processor.Handle(context.Background(), packet); err != nil {
++		t.Fatalf("Handle() error = %v", err)
++	}
++	select {
++	case control := <-ch:
++		t.Fatalf("expected waiter to stay blocked for generic SIP success, got %+v", control)
++	default:
+ 	}
+ }
+diff -ruN /tmp/r1_base/httpoversip/transport/proxy/strict_boundary_wire_budget_test.go /tmp/r1/httpoversip/transport/proxy/strict_boundary_wire_budget_test.go
+--- /tmp/r1_base/httpoversip/transport/proxy/strict_boundary_wire_budget_test.go	2026-03-29 08:41:28.167717249 +0000
++++ /tmp/r1/httpoversip/transport/proxy/strict_boundary_wire_budget_test.go	2026-03-29 08:39:58.366379532 +0000
+@@ -106,8 +106,8 @@
+ 	if packet.Header("Content-Type") != "" {
+ 		t.Fatalf("expected empty Content-Type for header-only transfer-open, got %q", packet.Header("Content-Type"))
+ 	}
+-	if packet.Header("X-HOS-Control-Tunnel-Stage") != tunnelStageRequestTransferOpen {
+-		t.Fatalf("missing compact control stage header")
++	if got := firstNonEmpty(packet.Header("X-HC-S"), packet.Header("X-HOS-Control-Tunnel-Stage")); got != tunnelStageRequestTransferOpen {
++		t.Fatalf("compact control stage header = %q, want %q", got, tunnelStageRequestTransferOpen)
+ 	}
+ }
+ 

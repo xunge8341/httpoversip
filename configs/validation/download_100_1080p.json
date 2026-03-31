@@ -1,0 +1,10 @@
+{
+  "mode": "ladder",
+  "target": "http://127.0.0.1:18080/proxy/mapping-capacity-download-001/download/random",
+  "duration": "5m",
+  "timeout": "120s",
+  "rungs": "50,100",
+  "rate_bps": 16777216,
+  "stream_bytes": 536870912,
+  "token": "dev-boundary-token-change-me"
+}

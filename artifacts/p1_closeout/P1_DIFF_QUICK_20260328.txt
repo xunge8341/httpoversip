@@ -1,0 +1,43 @@
+Only in p1_defaultcfg/src: PATCH_20260328_DEFAULT_FIELD_CONFIG_UPDATE.md
+Files original_stage11/configs/field/downstream/base/resources.json and p1_defaultcfg/src/configs/field/downstream/base/resources.json differ
+Files original_stage11/configs/field/downstream/base/topology.json and p1_defaultcfg/src/configs/field/downstream/base/topology.json differ
+Files original_stage11/configs/field/downstream/bootstrap.json and p1_defaultcfg/src/configs/field/downstream/bootstrap.json differ
+Files original_stage11/configs/field/upstream/base/proxy_mappings.json and p1_defaultcfg/src/configs/field/upstream/base/proxy_mappings.json differ
+Files original_stage11/configs/field/upstream/base/resources.json and p1_defaultcfg/src/configs/field/upstream/base/resources.json differ
+Files original_stage11/configs/field/upstream/base/topology.json and p1_defaultcfg/src/configs/field/upstream/base/topology.json differ
+Files original_stage11/configs/field/upstream/bootstrap.json and p1_defaultcfg/src/configs/field/upstream/bootstrap.json differ
+Files original_stage11/docs/field_capacity_release_usage_20260327.md and p1_defaultcfg/src/docs/field_capacity_release_usage_20260327.md differ
+Files original_stage11/gateway/api/server.go and p1_defaultcfg/src/gateway/api/server.go differ
+Files original_stage11/gateway/domain/transport.go and p1_defaultcfg/src/gateway/domain/transport.go differ
+Files original_stage11/gateway/repository/proxy_mapping_runtime.go and p1_defaultcfg/src/gateway/repository/proxy_mapping_runtime.go differ
+Files original_stage11/gateway/repository/proxy_mapping_runtime_test.go and p1_defaultcfg/src/gateway/repository/proxy_mapping_runtime_test.go differ
+Only in p1_defaultcfg/src/hostbuilder: field_config_defaults_test.go
+Files original_stage11/release_configs/README.md and p1_defaultcfg/src/release_configs/README.md differ
+Files original_stage11/release_configs/downstream/base/resources.json and p1_defaultcfg/src/release_configs/downstream/base/resources.json differ
+Files original_stage11/release_configs/downstream/base/topology.json and p1_defaultcfg/src/release_configs/downstream/base/topology.json differ
+Files original_stage11/release_configs/downstream/bootstrap.json and p1_defaultcfg/src/release_configs/downstream/bootstrap.json differ
+Files original_stage11/release_configs/field_runthrough_one_mapping_one_port/downstream/base/resources.json and p1_defaultcfg/src/release_configs/field_runthrough_one_mapping_one_port/downstream/base/resources.json differ
+Files original_stage11/release_configs/field_runthrough_one_mapping_one_port/downstream/base/topology.json and p1_defaultcfg/src/release_configs/field_runthrough_one_mapping_one_port/downstream/base/topology.json differ
+Files original_stage11/release_configs/field_runthrough_one_mapping_one_port/downstream/bootstrap.json and p1_defaultcfg/src/release_configs/field_runthrough_one_mapping_one_port/downstream/bootstrap.json differ
+Only in p1_defaultcfg/src/release_configs/field_runthrough_one_mapping_one_port/downstream: profiles
+Files original_stage11/release_configs/field_runthrough_one_mapping_one_port/upstream/base/proxy_mappings.json and p1_defaultcfg/src/release_configs/field_runthrough_one_mapping_one_port/upstream/base/proxy_mappings.json differ
+Files original_stage11/release_configs/field_runthrough_one_mapping_one_port/upstream/base/resources.json and p1_defaultcfg/src/release_configs/field_runthrough_one_mapping_one_port/upstream/base/resources.json differ
+Files original_stage11/release_configs/field_runthrough_one_mapping_one_port/upstream/base/topology.json and p1_defaultcfg/src/release_configs/field_runthrough_one_mapping_one_port/upstream/base/topology.json differ
+Files original_stage11/release_configs/field_runthrough_one_mapping_one_port/upstream/bootstrap.json and p1_defaultcfg/src/release_configs/field_runthrough_one_mapping_one_port/upstream/bootstrap.json differ
+Only in p1_defaultcfg/src/release_configs/field_runthrough_one_mapping_one_port/upstream: profiles
+Files original_stage11/release_configs/upstream/base/proxy_mappings.json and p1_defaultcfg/src/release_configs/upstream/base/proxy_mappings.json differ
+Files original_stage11/release_configs/upstream/base/resources.json and p1_defaultcfg/src/release_configs/upstream/base/resources.json differ
+Files original_stage11/release_configs/upstream/base/topology.json and p1_defaultcfg/src/release_configs/upstream/base/topology.json differ
+Files original_stage11/release_configs/upstream/bootstrap.json and p1_defaultcfg/src/release_configs/upstream/bootstrap.json differ
+Files original_stage11/transport/budget/manager.go and p1_defaultcfg/src/transport/budget/manager.go differ
+Files original_stage11/transport/budget/manager_test.go and p1_defaultcfg/src/transport/budget/manager_test.go differ
+Files original_stage11/transport/proxy/executor.go and p1_defaultcfg/src/transport/proxy/executor.go differ
+Files original_stage11/transport/proxy/origin_transfer_runtime.go and p1_defaultcfg/src/transport/proxy/origin_transfer_runtime.go differ
+Files original_stage11/transport/proxy/range_stream.go and p1_defaultcfg/src/transport/proxy/range_stream.go differ
+Files original_stage11/transport/proxy/service.go and p1_defaultcfg/src/transport/proxy/service.go differ
+Files original_stage11/transport/proxy/transfer_protocol.go and p1_defaultcfg/src/transport/proxy/transfer_protocol.go differ
+Only in p1_defaultcfg/src/transport/proxy: transfer_runtime_helpers.go
+Files original_stage11/transport/proxy/transfer_runtime_test.go and p1_defaultcfg/src/transport/proxy/transfer_runtime_test.go differ
+Files original_stage11/transport/proxy/transfer_session.go and p1_defaultcfg/src/transport/proxy/transfer_session.go differ
+Files original_stage11/transport/proxy/tunnel_request_handler.go and p1_defaultcfg/src/transport/proxy/tunnel_request_handler.go differ
+Files original_stage11/transport/proxy/types.go and p1_defaultcfg/src/transport/proxy/types.go differ

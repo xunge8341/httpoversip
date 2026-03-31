@@ -1,0 +1,22 @@
+{
+  "default_response_mode": "inline",
+  "download_total_bitrate_bps": 1073741824,
+  "download_single_bitrate_bps": 4000000,
+  "playback_total_bitrate_bps": 2147483648,
+  "playback_single_bitrate_bps": 67108864,
+  "download_max_parallel_per_device": 8,
+  "download_max_segment_parallel": 8,
+  "download_per_transfer_window_bytes": 131072,
+  "download_per_device_window_bytes": 1048576,
+  "download_rate_shape_bps": 1073741824,
+  "playback_max_parallel_per_device": 32,
+  "playback_per_transfer_window_bytes": 98304,
+  "playback_per_device_window_bytes": 3145728,
+  "playback_rate_shape_bps": 2147483648,
+  "playback_jitter_buffer_ms": 120,
+  "playback_gap_timeout_ms": 250,
+  "playback_reorder_window": 512,
+  "secure_boundary": true,
+  "ignore_loopback_placeholder": true,
+  "boundary_append_reserve_bytes": 256
+}

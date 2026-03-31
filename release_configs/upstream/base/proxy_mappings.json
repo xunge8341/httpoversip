@@ -1,0 +1,25 @@
+[
+  {
+    "id": "exp-lab-http-001",
+    "resource_code": "lab.http.001",
+    "enabled": true,
+    "peer_node_id": "downstream-gateway-31010900002000000002",
+    "target_url": "",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "response_mode": "auto",
+    "request_strategy": "direct",
+    "connect_timeout_ms": 3000,
+    "request_timeout_ms": 180000,
+    "response_timeout_ms": 5000,
+    "description": "上级入口映射；监听 :8086，外部经安全边界地址 38.120.3.138:8086 访问，下游执行资源由 resource_code 对应",
+    "updated_at": "2026-03-28T00:00:00Z",
+    "max_request_body_mb": 2,
+    "max_inline_response_body_mb": 8,
+    "entrypoint": {
+      "listen": ":8086"
+    }
+  }
+]

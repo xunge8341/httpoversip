@@ -1,0 +1,11 @@
+groups:
+  - name: httpoversip.transport
+    rules:
+      - alert: GatewayPacketDropHigh
+        expr: rate(httpoversip_transport_drop_total[5m]) > 100
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "数据面丢包速率过高"
+          description: "过去 5 分钟丢包速率持续过高，请检查入口链路、限流与发送节奏。"
